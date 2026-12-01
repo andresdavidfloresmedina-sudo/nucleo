@@ -342,3 +342,58 @@
     opacity: 0.3;
   }
 }
+
+/* Botón "← Volver" de Config y Notas */
+.pagina__cabeza--con-volver {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d8b4fe;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.volver:hover {
+  border-color: rgba(168, 85, 247, 0.6);
+  background: rgba(168, 85, 247, 0.1);
+}
+
+/* ── Que nada sea más ancho que la pantalla del celular ──
+   Por defecto, una columna de grid no se encoge por debajo de su contenido
+   (inputs, textos sin salto); minmax(0, 1fr) y min-width: 0 se lo permiten. */
+.contenido {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pagina,
+.movs {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pagina > *,
+.tarjeta > *,
+.lista-ed,
+.campo,
+.campo__control,
+.campo__dinero input,
+.campo__texto {
+  min-width: 0;
+}
+.saldos__campos,
+.editor__botones,
+.form__confirmar div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.notas__barra,
+.notas__rejilla {
+  max-width: 100%;
+}

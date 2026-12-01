@@ -196,12 +196,13 @@ button {
   justify-content: center;
   gap: calc(var(--u) * 0.6);
   text-align: center;
-  background: radial-gradient(circle at 50% 38%, rgba(30, 22, 54, 0.55), rgba(8, 6, 16, 0.2) 72%);
+  /* Se desvanece hasta transparente justo en la orilla: sin línea ni "sombra" de círculo. */
+  background: radial-gradient(circle closest-side, rgba(30, 22, 54, 0.5), rgba(14, 10, 28, 0.25) 60%, rgba(8, 6, 16, 0) 100%);
   cursor: default;
 }
 .orbe--lg {
   width: calc(var(--u) * 50);
-  background: radial-gradient(circle at 50% 38%, rgba(56, 30, 102, 0.5), rgba(8, 6, 16, 0.25) 72%);
+  background: radial-gradient(circle closest-side, rgba(56, 30, 102, 0.45), rgba(20, 12, 40, 0.25) 60%, rgba(8, 6, 16, 0) 100%);
 }
 .orbe--clic {
   cursor: pointer;

@@ -67,7 +67,7 @@
 }
 
 .notas__rejilla {
-  max-height: calc(100svh - 360px); /* deja ver los botones encima de la barra inferior */
+  max-height: calc(100svh - 420px); /* deja ver los botones encima de la barra inferior */
   min-height: 240px;
   overflow: auto;
   border-radius: 16px;
@@ -88,7 +88,7 @@
 .notas__rejilla th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
   height: 30px;
   padding: 0 6px;
   background: #120e20;
@@ -101,7 +101,7 @@
 }
 .notas__rejilla tbody th {
   left: 0;
-  z-index: 1;
+  z-index: 3;
   width: 44px;
   min-width: 44px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
@@ -109,7 +109,7 @@
 }
 .notas__rejilla .notas__esquina {
   left: 0;
-  z-index: 3;
+  z-index: 5;
 }
 .notas__rejilla th.es-activa {
   color: var(--amarillo);
@@ -164,4 +164,231 @@
 .notas__acciones .boton:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ── Notas fáciles: operaciones con botones, selección, mover y rellenar ── */
+.notas__lienzo {
+  position: relative;
+  width: max-content;
+}
+.notas__ops {
+  display: flex;
+  flex-wrap: wrap; /* en celular bajan a otra fila: todas las operaciones a la vista */
+  gap: 6px;
+}
+.notas__op {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.notas__op:hover {
+  border-color: rgba(168, 85, 247, 0.55);
+}
+.notas__op.es-activa {
+  border-color: var(--amarillo);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fef08a;
+}
+.notas__op:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.notas__op-simbolo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--morado-osc), var(--morado));
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.notas__ops-sep {
+  flex: none;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--vidrio-borde);
+}
+.notas__guia {
+  overflow: hidden;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(250, 204, 21, 0.08);
+}
+.notas__guia p {
+  margin: 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.notas__guia-botones {
+  display: flex;
+  gap: 8px;
+}
+.notas__guia-botones .boton {
+  margin: 0;
+  padding: 10px 14px;
+}
+.notas__ayuda {
+  margin: -4px 2px 0;
+  font-size: 0.8rem;
+  color: var(--tenue);
+}
+.notas__ayuda code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(168, 85, 247, 0.15);
+  color: #e9d5ff;
+}
+
+.celda.en-rango {
+  background: rgba(168, 85, 247, 0.16);
+}
+.celda.es-sel {
+  box-shadow: none;
+}
+.celda.en-calculo {
+  background: rgba(250, 204, 21, 0.2);
+  box-shadow: inset 0 0 0 2px var(--amarillo);
+}
+.notas__rejilla.es-calculando .celda {
+  cursor: pointer;
+}
+.celda.en-destino {
+  background: rgba(250, 204, 21, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.7);
+}
+
+.notas__marco {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--amarillo);
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+}
+.notas__agarre {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border: 0;
+  padding: 0;
+  cursor: grab;
+}
+.notas__agarre:active {
+  cursor: grabbing;
+}
+.notas__agarre--mover {
+  top: -13px;
+  left: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--morado-osc), var(--morado));
+  color: #fff;
+  font-size: 0.8rem;
+  box-shadow: 0 0 0 2px #120e20, 0 0 12px rgba(168, 85, 247, 0.7);
+}
+.notas__agarre--rellenar {
+  right: -7px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--amarillo);
+  box-shadow: 0 0 0 2px #120e20;
+  cursor: crosshair;
+}
+/* En pantallas táctiles, agarraderas más grandes para el dedo. */
+@media (pointer: coarse) {
+  .notas__agarre--rellenar {
+    right: -11px;
+    bottom: -11px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+  }
+  .notas__agarre--mover {
+    width: 28px;
+    height: 28px;
+    top: -15px;
+    left: -15px;
+  }
+}
+.notas__agarre--mover.v-abajo {
+  top: auto;
+  bottom: -13px;
+}
+.notas__agarre--mover.h-der {
+  left: auto;
+  right: -13px;
+}
+.notas__agarre--mover.en-centro {
+  top: 50%;
+  left: auto;
+  right: -36px;
+  transform: translateY(-50%);
+}
+@media (max-width: 520px) {
+  .notas__op {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+  .notas__ops-sep {
+    display: none;
+  }
+}
+
+/* Título con Deshacer / Rehacer a la derecha */
+.notas__titulo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.notas__historial {
+  display: flex;
+  gap: 6px;
+}
+.notas__hist {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.notas__hist:hover:not(:disabled) {
+  border-color: rgba(168, 85, 247, 0.55);
+  background: rgba(168, 85, 247, 0.1);
+}
+.notas__hist:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@media (max-width: 420px) {
+  .notas__hist span {
+    display: none; /* en celular chico, solo las flechas */
+  }
+  .notas__hist {
+    font-size: 1.1rem;
+    padding: 6px 12px;
+  }
 }

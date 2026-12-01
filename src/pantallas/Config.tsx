@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
 import { useAviso } from '../components/Aviso'
+import { BotonVolver } from '../components/BotonVolver'
 import { CampoDinero } from '../components/CampoDinero'
 import { Hoja } from '../components/Hoja'
 import { ListaEditable } from '../components/ListaEditable'
@@ -123,13 +124,14 @@ function Reset() {
   )
 }
 
-export function Config() {
+export function Config({ onVolver }: { onVolver: () => void }) {
   const datos = useDatos()
   const r = useResumen()
 
   return (
     <motion.section className="pagina" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, filter: 'blur(6px)' }} transition={{ duration: 0.35 }}>
-      <header className="pagina__cabeza">
+      <header className="pagina__cabeza pagina__cabeza--con-volver">
+        <BotonVolver onClick={onVolver} />
         <h2>Config</h2>
       </header>
 

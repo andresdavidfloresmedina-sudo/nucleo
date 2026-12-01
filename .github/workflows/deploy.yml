@@ -1,6 +1,8 @@
-# Publica NÚCLEO en GitHub Pages cada vez que se sube algo a main.
-# Requisito (una sola vez): en GitHub → Settings → Pages → Source: "GitHub Actions".
-name: Deploy a GitHub Pages
+# En cada push a main: pruebas + compilación.
+# Publicar en GitHub Pages es MANUAL (pestaña Actions → "Pruebas y deploy" → Run workflow),
+# porque Pages gratis requiere que el repo sea público. Requisito (una vez):
+# Settings → Pages → Source: "GitHub Actions".
+name: Pruebas y deploy
 
 on:
   push:
@@ -31,10 +33,12 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
         with:
           path: dist
 
   deploy:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     environment:

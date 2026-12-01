@@ -10,6 +10,29 @@ import { Desplegable } from './Desplegable'
 
 type CampoAbierto = 'fecha' | 'tipo' | 'metodo' | 'meta' | 'deuda' | null
 
+// Lo último que se eligió (tipo, método, meta, deuda) se recuerda aunque se cierre la app.
+const CLAVE_ULTIMO = 'nucleo:ultimo-movimiento'
+interface Ultimo {
+  tipo?: TipoMovimiento
+  metodo?: Metodo
+  metaId?: string
+  deudaId?: string
+}
+function leerUltimo(): Ultimo {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_ULTIMO) ?? '{}') as Ultimo
+  } catch {
+    return {}
+  }
+}
+function guardarUltimo(u: Ultimo) {
+  try {
+    localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ ...leerUltimo(), ...u }))
+  } catch {
+    /* sin almacenamiento: no pasa nada */
+  }
+}
+
 interface Props {
   datos: DatosNucleo
   editando?: Movimiento
@@ -20,13 +43,14 @@ const montoATexto = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(
 
 export function FormMovimiento({ datos, editando, onListo }: Props) {
   const avisar = useAviso()
+  const [ultimo] = useState(leerUltimo)
   const [fecha, setFecha] = useState(editando?.fecha ?? hoyISO())
-  const [tipo, setTipo] = useState<TipoMovimiento>(editando?.tipo ?? 'Gasto')
-  const [metodo, setMetodo] = useState<Metodo>(editando?.metodo ?? 'Efectivo')
+  const [tipo, setTipo] = useState<TipoMovimiento>(editando?.tipo ?? ultimo.tipo ?? 'Gasto')
+  const [metodo, setMetodo] = useState<Metodo>(editando?.metodo ?? ultimo.metodo ?? 'Efectivo')
   const [montoTexto, setMontoTexto] = useState(editando ? montoATexto(editando.monto) : '')
   const [descripcion, setDescripcion] = useState(editando?.descripcion ?? '')
-  const [metaElegida, setMetaElegida] = useState<string | undefined>(editando?.metaId ?? datos.config.metaDashboardId ?? undefined)
-  const [deudaElegida, setDeudaElegida] = useState<string | undefined>(editando?.deudaId)
+  const [metaElegida, setMetaElegida] = useState<string | undefined>(editando?.metaId ?? ultimo.metaId ?? datos.config.metaDashboardId ?? undefined)
+  const [deudaElegida, setDeudaElegida] = useState<string | undefined>(editando ? editando.deudaId : ultimo.deudaId)
   const [abierto, setAbierto] = useState<CampoAbierto>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmarBorrar, setConfirmarBorrar] = useState(false)
@@ -69,6 +93,7 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
     setGuardando(true)
     try {
       await guardarMovimiento(mov, editando?.id)
+      if (!editando) guardarUltimo({ tipo, metodo, ...(metaId ? { metaId } : {}), ...(deudaId ? { deudaId } : {}) })
       // Avisar, no bloquear.
       if (saldo < 0) avisar(`⚠️ Ojo: tu ${metodo.toLowerCase()} queda en ${formatMonto(saldo)}`, 'alerta')
       else if (sobrepago) avisar('⚠️ Ese abono es mayor a lo que debías', 'alerta')
@@ -176,7 +201,6 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         <span className="campo__etiqueta">Descripción</span>
         <input
           className="campo__control campo__texto"
-          placeholder={tipo === 'Gasto' ? 'Ej. comida, Uber…' : 'Opcional'}
           value={descripcion}
           maxLength={80}
           onChange={(e) => setDescripcion(e.target.value)}

@@ -28,6 +28,11 @@ Si algo de este documento contradice al código, manda el código.
 - `src/pantallas/` — Dashboard, Movimientos, Config, Notas. `src/components/CampoEsferas.tsx` = un solo canvas que dibuja los anillos alrededor de cada `[data-orb]`.
 - Navegación: estado en `App.tsx` + `history` para que el botón "atrás" de Android regrese al Dashboard.
 
+**Ajustes pedidos por Andrés tras probar (2026-12-01):**
+- Config y Notas son "capas": **← Volver**, volver a tocar su bolita o el "atrás" del celular regresan a la pantalla desde la que se abrieron (`anterior` en `App.tsx`). La app siempre abre en Dashboard.
+- El formulario de movimientos recuerda el último **tipo, método, meta y deuda** (`localStorage` `nucleo:ultimo-movimiento`); monto y descripción salen vacíos. Descripción **sin placeholder** (Andrés no quiere texto de ejemplo).
+- Notas pensado para **no escribir fórmulas** (`src/lib/hoja.ts`, con tests): botones Sumar/Restar/Multiplicar/Dividir/Promedio → elegir celdas → tocar dónde va el resultado; ✥ arrastra para mover (actualiza referencias como Excel); ■ arrastra para continuar series (5, 10 → 15, 20; "Semana 1" → "Semana 2"; fórmulas se recorren); escribir `500-250` + Enter guarda `=500-250` y muestra 250; Deshacer (Ctrl+Z); "Varias" = selección múltiple en celular.
+
 **Trampas conocidas:**
 - En Chrome reciente `window.scrollTo()` devuelve una promesa: nunca la regreses desde un `useEffect` (usa llaves).
 - El fondo de la página va en `<html>`, no en `<body>`, o tapa al canvas (z-index negativo).

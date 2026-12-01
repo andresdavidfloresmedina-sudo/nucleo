@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProveedorAviso } from './components/Aviso'
 import { BarraInferior, type Pantalla } from './components/BarraInferior'
 import { CampoEsferas } from './components/CampoEsferas'
@@ -19,40 +19,51 @@ export default function App() {
   )
 }
 
-const PANTALLAS = {
-  dashboard: Dashboard,
-  movimientos: Movimientos,
-  config: Config,
-  notas: Notas,
-} satisfies Record<Pantalla, () => React.JSX.Element>
-
-const esPantalla = (x: unknown): x is Pantalla => typeof x === 'string' && x in PANTALLAS
+const esCapa = (p: Pantalla) => p === 'config' || p === 'notas'
 
 function Nucleo() {
   // Siempre arranca en Dashboard (no se guarda).
   const [pantalla, setPantalla] = useState<Pantalla>('dashboard')
   const reducido = !!useReducedMotion()
-  const Actual = PANTALLAS[pantalla]
+  // Config y Notas son "capas": al cerrarlas regresas a la pantalla desde la que las abriste.
+  const anterior = useRef<Pantalla>('dashboard')
 
-  // Botón "atrás" (Android / navegador): desde cualquier pantalla regresa al Dashboard en vez de cerrar la app.
-  useEffect(() => {
-    history.replaceState(null, '') // al abrir, sin estado viejo: siempre Dashboard
-    const alVolver = (e: PopStateEvent) => setPantalla(esPantalla(e.state?.nucleo) ? e.state.nucleo : 'dashboard')
-    window.addEventListener('popstate', alVolver)
-    return () => window.removeEventListener('popstate', alVolver)
+  const volver = useCallback(() => {
+    setPantalla((actual) => (esCapa(actual) ? anterior.current : 'dashboard'))
   }, [])
 
   const ir = (p: Pantalla) => {
     if (p === pantalla) return
-    if (p === 'dashboard') {
-      if (history.state?.nucleo) history.back() // popstate pone el Dashboard
-      else setPantalla('dashboard')
-      return
-    }
-    if (pantalla === 'dashboard') history.pushState({ nucleo: p }, '')
-    else history.replaceState({ nucleo: p }, '')
+    if (esCapa(p) && !esCapa(pantalla)) anterior.current = pantalla
+    if (p === 'dashboard' && history.state?.nucleo) history.back() // consume la entrada del "atrás"
     setPantalla(p)
   }
+
+  // Botón "atrás" de Android / navegador: hace lo mismo que "← Volver" en vez de cerrar la app.
+  // Mientras no estés en el Dashboard hay una entrada extra en el historial que lo atrapa.
+  const volverRef = useRef(volver)
+  useEffect(() => {
+    volverRef.current = volver
+  }, [volver])
+  useEffect(() => {
+    history.replaceState(null, '') // al abrir: sin estado viejo, siempre Dashboard
+    const alAtras = () => volverRef.current()
+    window.addEventListener('popstate', alAtras)
+    return () => window.removeEventListener('popstate', alAtras)
+  }, [])
+  useEffect(() => {
+    if (pantalla !== 'dashboard' && !history.state?.nucleo) history.pushState({ nucleo: true }, '')
+  }, [pantalla])
+
+  const contenido = {
+    dashboard: <Dashboard key="dashboard" />,
+    movimientos: <Movimientos key="movimientos" />,
+    config: <Config key="config" onVolver={volver} />,
+    notas: <Notas key="notas" onVolver={volver} />,
+  }[pantalla]
+
+  // Tocar la bolita de la capa en la que ya estás = volver.
+  const irDesdeEncabezado = (p: Pantalla) => (p === pantalla && esCapa(p) ? volver() : ir(p))
 
   return (
     <>
@@ -60,11 +71,9 @@ function Nucleo() {
       <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} />
 
       <div className="app">
-        <Encabezado actual={pantalla} onIr={ir} />
+        <Encabezado actual={pantalla} onIr={irDesdeEncabezado} />
         <main className="contenido">
-          <AnimatePresence mode="wait">
-            <Actual key={pantalla} />
-          </AnimatePresence>
+          <AnimatePresence mode="wait">{contenido}</AnimatePresence>
         </main>
         <BarraInferior actual={pantalla} onCambiar={ir} />
       </div>

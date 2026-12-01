@@ -4,8 +4,7 @@ import type { Pantalla } from './BarraInferior'
 import { IconoConfig, IconoNotas } from './Iconos'
 
 export function Encabezado({ actual, onIr }: { actual: Pantalla; onIr: (p: Pantalla) => void }) {
-  // Tocar la bolita de la pantalla en la que ya estás te regresa al Dashboard.
-  const ir = (p: Pantalla) => onIr(actual === p ? 'dashboard' : p)
+  const ir = onIr
 
   return (
     <header className="encabezado">
