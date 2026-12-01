@@ -1,0 +1,136 @@
+# NÚCLEO — App de gastos de Andrés
+
+App personal de finanzas que reemplaza la hoja de Google Sheets "NÚCLEO — Finanzas 2026".
+Una sola base de código: **página web para Chrome (PC) + app Android + app de escritorio (PWA instalada)**, que funciona **offline** y se **sincroniza** entre dispositivos.
+
+---
+
+## 👤 Cómo trabajar con Andrés
+
+- Programa en Python y C++, usa VS Code. PC con Windows y celular Android.
+- **Tono casual y amigable, en español.** Respuestas muy visuales: tablas, listas, secciones cortas, emojis con moderación. Nada de bloques densos de texto.
+- **Human-in-the-loop:** si falta contexto o hay una decisión clave, **pregunta antes** (máx. 1–2 preguntas a la vez, con opciones).
+- **Por fases:** termina UNA fase, enséñale cómo verla (servidor local + URL para el celular en la misma red), y **espera su aprobación** antes de seguir.
+- Antes de entregar, revisa tu propio código (que compile, sin errores en consola, que se vea bien en celular y en PC).
+- Nunca subas datos reales de dinero al repositorio.
+
+---
+
+## 🗺️ Fases y modelo recomendado
+
+Andrés cambia el modelo con `/model` antes de cada fase.
+
+| # | Fase | Modelo | Entregable |
+|---|---|---|---|
+| 1 | 🎨 Dashboard (rol: diseñador web) con datos de prueba | `opus` | Prototipo visual aprobado |
+| 2 | 💸 Movimientos + capa de datos local (IndexedDB) + cálculos de saldos | `sonnet` | Ya guarda y calcula de verdad |
+| 3 | ⚙️ Config: metas, deudas, saldos iniciales, reset | `sonnet` | Lógica completa |
+| 4 | 📝 Notas (mini-Excel) | `sonnet` | Hoja simple con fórmulas |
+| 5 | 📲 PWA offline instalable + deploy a GitHub Pages | `sonnet` | App instalable en Android y PC |
+| 6 | 🔄 Sincronización con Firebase (login con Gmail) | `opus` | PC ↔ celular sincronizados |
+| 7 | 🧪 Pruebas y ajustes chiquitos | `haiku` | Versión final |
+| (opc.) | APK real (Capacitor) / .exe (Tauri) | `sonnet` | Solo si Andrés lo pide |
+
+---
+
+## 🛠️ Tecnología
+
+| Pieza | Elección |
+|---|---|
+| Base | React + Vite + TypeScript |
+| Animaciones | Canvas 2D para las microesferas (rendimiento) + Framer Motion para transiciones |
+| Datos locales / offline | IndexedDB con Dexie. Toda la UI lee de una **capa de datos** (`src/data/`) para que la Fase 6 solo añada sincronización sin reescribir pantallas |
+| PWA | `vite-plugin-pwa` (manifest, service worker, ícono, instalable) |
+| Sync | Firebase Auth (Google) + Firestore, datos en `users/{uid}/...`, reglas que solo permiten al dueño |
+| Hosting | GitHub Pages con GitHub Actions, repo `nucleo` (Andrés ya usa `gh` desde Claude Code) |
+
+Sincronización (Fase 6): IndexedDB sigue siendo la fuente local; cada documento lleva `updatedAt` y `deleted` (borrado suave); gana la última escritura. Funciona offline y sube cambios al reconectar. Las claves de configuración de Firebase pueden ir en el código (son públicas); la seguridad está en las reglas.
+
+---
+
+## 📦 Modelo de datos
+
+```ts
+Movimiento { id, fecha, tipo: 'Ingreso'|'Gasto'|'Ahorro'|'Deuda',
+             metodo: 'Efectivo'|'Tarjeta', monto, descripcion,
+             metaId?, deudaId?, createdAt, updatedAt, deleted }
+Meta       { id, nombre, objetivo, createdAt, updatedAt, deleted }
+Deuda      { id, nombre, montoTotal, createdAt, updatedAt, deleted }
+Config     { saldoInicialEfectivo, saldoInicialTarjeta, metaDashboardId }
+```
+
+**No hay categorías.** Solo los 4 tipos.
+
+## 🧮 Cálculos
+
+- **Efectivo** = saldo inicial efectivo + Ingresos(efectivo) − Gastos(efectivo) − Ahorros(efectivo) − Pagos de deuda(efectivo)
+- **Tarjeta** = igual con método Tarjeta
+- **Total disponible** = Efectivo + Tarjeta
+- **Meta**: ahorrado = suma de Ahorros con ese `metaId`; falta = objetivo − ahorrado; progreso = ahorrado / objetivo
+- **Deuda**: abonado = suma de pagos con ese `deudaId`; restante = montoTotal − abonado; progreso = abonado / montoTotal
+- Los saldos iniciales **no** afectan metas ni deudas.
+- Comprobación con la hoja original: tarjeta inicial 1250.5 − gasto 300 = 950.5; + efectivo 400 = 1350.5 ✅
+- Si un gasto deja un saldo negativo: **avisar, no bloquear** (mostrar el número en rojo).
+- Montos: **sin símbolo de moneda ni "MXN"**, con separador de miles y 2 decimales (ej. `1,350.50`). *(Confirmar con Andrés en la Fase 1.)*
+
+---
+
+## 🖥️ Pantallas
+
+### Navegación
+- Barra inferior: **Dashboard | Movimientos**.
+- Arriba a la derecha, dos bolitas: **📝 Notas** y **⚙️ Config**.
+- **Al abrir la app o el sitio siempre arranca en Dashboard.**
+- **Movimientos recuerda dónde te quedaste** (posición de scroll) al volver a entrar, aunque se cierre la app (guardar en localStorage).
+- Se quitaron: resumen semanal, categorías y "Cálculos a largo plazo".
+
+### Dashboard (según el dibujo de Andrés)
+```
+                              [📝] [⚙️]
+   ∘°○ Efectivo ○°∘            ∘°○ Tarjeta ○°∘
+                ∘°○○  TOTAL  ○○°∘          ← esfera grande al centro
+   ∘°○ Meta / Ahorro ○°∘       ∘°○ Deuda ○°∘
+ ─────────────────────────────────────────
+        [ Dashboard ]     [ Movimientos ]
+```
+- Saludo / nombre de Andrés y el nombre **NÚCLEO**.
+- **Meta**: la meta elegida como "meta del dashboard" en Config → ahorrado, falta, anillo de progreso.
+- **Deuda**: total restante y abonado. *(Supuesto: si hay varias deudas, mostrar la suma y al tocar ver cada una — confirmar con Andrés.)*
+- Solo lo necesario, nada de relleno.
+
+### Movimientos
+- Formulario con **todo desplegable y personalizado** (nada de `<select>` nativos feos):
+  - **Fecha**: calendario desplegable, empieza en hoy.
+  - **Tipo**: Ingreso / Gasto / Ahorro / Deuda.
+  - **Método**: Efectivo / Tarjeta.
+  - **Monto** y **Descripción**.
+- Flujos por tipo:
+  - **Ingreso / Gasto**: nada más.
+  - **Ahorro**: elegir a qué meta va. **Si solo hay una meta, saltar el paso.** Si no hay ninguna, invitar a crearla en Config. El dinero sale del método elegido.
+  - **Deuda**: **solo sirve para pagar** (las deudas se crean en Config). Elegir cuál deuda; **si solo hay una, saltar el paso**. Si no hay, invitar a crearla en Config. El dinero sale del método elegido.
+- Lista de movimientos **moderna y elegante, NADA parecida a Excel** (ej. timeline agrupado por día, tarjetas con color por tipo). Poder editar y borrar.
+- Fondo con **esferas solo moradas** (sin cian).
+
+### Config
+- **Metas**: agregar, editar, quitar y elegir la **meta del dashboard**.
+- **Deudas**: agregar (nombre + monto total), editar y quitar.
+- **Saldos iniciales**: efectivo y tarjeta (sin necesidad de movimientos).
+- **Reset**: resetear todo o elegir qué resetear (movimientos, metas, deudas, saldos, notas), siempre con confirmación.
+- (Fase 6) Botón de iniciar sesión con Google / estado de sincronización.
+
+### Notas — mini-Excel
+- Cuadrícula simple (columnas A–J, filas 1–30, que se pueda ampliar).
+- Fórmulas básicas: `=SUMA(A1:A5)`, `=PROMEDIO(...)`, `+ − * /`, paréntesis, referencias a celdas (`A1`) y rangos (`A1:A5`).
+- Parser propio y seguro (**no usar `eval`**). Mostrar `#ERROR` si la fórmula está mal.
+- Nada más loco que eso.
+
+---
+
+## 🎨 Diseño (rol: diseñador web)
+
+- Moderno, oscuro y elegante. Paleta: **morado + azul cian** sobre fondo casi negro.
+- Cada bloque del Dashboard va rodeado de **muchas microesferas formando un círculo**, **primero más grandes y luego más chicas**, todas a un espacio del texto.
+- **Todo reacciona al mouse** de forma cool: las esferas se acercan, se dispersan, brillan o laten; hover en tarjetas y botones; transiciones suaves entre pantallas.
+- En celular: reaccionan al toque (y opcionalmente a la inclinación).
+- Muy interactivo pero **fluido**: 60 fps en su laptop y bien en un Android de gama media. Respetar `prefers-reduced-motion`.
+- Que no parezca plantilla genérica: tipografía con personalidad y números grandes y claros.
