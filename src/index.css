@@ -241,6 +241,12 @@ button {
   color: var(--tenue);
   white-space: nowrap;
 }
+.orbe__pie--aviso {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+  margin-top: 0.3em;
+}
 .orbe__ver {
   font-size: max(9px, calc(var(--u) * 1.6));
   color: var(--amarillo);

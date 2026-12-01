@@ -42,7 +42,7 @@ export function Dashboard() {
         </Orbe>
       ) : (
         <Orbe id="meta" posicion="met" tam="sm" etiqueta="Meta" retraso={0.35}>
-          <span className="orbe__pie">Elige una meta en Config</span>
+          <span className="orbe__pie orbe__pie--aviso">Elige una meta<br />en Config</span>
         </Orbe>
       )}
 

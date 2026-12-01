@@ -192,8 +192,8 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
     }
     const alInclinar = (e: DeviceOrientationEvent) => {
       if (e.gamma == null || e.beta == null) return
-      incl.ox = Math.max(-1, Math.min(1, e.gamma / 25))
-      incl.oy = Math.max(-1, Math.min(1, (e.beta - 45) / 25))
+      incl.ox = Math.max(-1, Math.min(1, e.gamma / 35))
+      incl.oy = Math.max(-1, Math.min(1, (e.beta - 45) / 35))
     }
 
     const paso = (ahora: number) => {
@@ -279,8 +279,8 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           if (!quieto) p.ang += capa.vel * dt * (1 + anillo.hover * 3)
           const r = R * capa.radio * (1 + respiro) + p.jitter + (quieto ? 0 : Math.sin(t * 1.3 + p.fase) * R * 0.012)
           const prof = 1 + p.capa * 0.8
-          const hx = cx + Math.cos(p.ang) * r + incl.x * 6 * prof
-          const hy = cy + Math.sin(p.ang) * r + incl.y * 6 * prof
+          const hx = cx + Math.cos(p.ang) * r + incl.x * 2 * prof
+          const hy = cy + Math.sin(p.ang) * r + incl.y * 2 * prof
 
           let objetivoBrillo = anillo.hover * 0.35 + (grande ? latido * 0.5 : 0)
           if (quieto) {
