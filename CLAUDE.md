@@ -15,7 +15,7 @@ Si algo de este documento contradice al código, manda el código.
 | 2 Movimientos + IndexedDB | ✅ Hecha. |
 | 3 Config | ✅ Hecha (saldos, metas con ★ del Dashboard, deudas, reset por partes). |
 | 4 Notas | ✅ Hecha (`src/lib/formulas.ts`, parser propio, con tests). |
-| 5 PWA | ✅ En local (instalable, funciona sin internet). ⏳ **Falta subir y publicar**: `nucleo/` ya es su **propio repo git** (rama `main`, con el historial que antes vivía en el repo del bot); falta que Andrés haga `gh auth login` para crear `nucleo` en GitHub (privado) y hacer push. Pages gratis exige repo público; el deploy es manual (`workflow_dispatch`). |
+| 5 PWA | ✅ **Publicada**: https://andresdavidfloresmedina-sudo.github.io/nucleo/ — repo público `andresdavidfloresmedina-sudo/nucleo` (rama `main`). Cada push corre pruebas; publicar = Actions → "Pruebas y deploy" → Run workflow (`gh workflow run "Pruebas y deploy"`). **El repo es público: nada de datos reales ni personales aquí.** |
 | 6 Sync Firebase | ✅ Código y tests del motor. ⏳ **Falta que Andrés cree el proyecto de Firebase** y pegue su config en `src/sync/config.ts`; reglas en `firestore.rules`. |
 | 7 Pruebas | ✅ `npm test` (Vitest): cálculos, fórmulas y motor de sync con dos "dispositivos" falsos (fake-indexeddb). |
 
