@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { HojaDeudas } from '../components/HojaDeudas'
 import { Monto } from '../components/Monto'
 import { Orbe } from '../components/Orbe'
@@ -10,6 +10,13 @@ export function Dashboard() {
   const r = useResumen()
   const [verDeudas, setVerDeudas] = useState(false)
   const cerrarDeudas = useCallback(() => setVerDeudas(false), [])
+
+  // El Dashboard siempre se ve desde arriba.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
+
+  if (!r) return <section className="dash" aria-busy="true" />
   const nDeudas = r.deudas.length
 
   return (

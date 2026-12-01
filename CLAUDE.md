@@ -109,7 +109,7 @@ Config     { saldoInicialEfectivo, saldoInicialTarjeta, metaDashboardId }
   - **Ahorro**: elegir a qué meta va. **Si solo hay una meta, saltar el paso.** Si no hay ninguna, invitar a crearla en Config. El dinero sale del método elegido.
   - **Deuda**: **solo sirve para pagar** (las deudas se crean en Config). Elegir cuál deuda; **si solo hay una, saltar el paso**. Si no hay, invitar a crearla en Config. El dinero sale del método elegido.
 - Lista de movimientos **moderna y elegante, NADA parecida a Excel** (ej. timeline agrupado por día, tarjetas con color por tipo). Poder editar y borrar.
-- Fondo con **esferas solo moradas** (sin cian).
+- Fondo con **esferas solo moradas** (sin amarillo).
 
 ### Config
 - **Metas**: agregar, editar, quitar y elegir la **meta del dashboard**.
@@ -128,7 +128,7 @@ Config     { saldoInicialEfectivo, saldoInicialTarjeta, metaDashboardId }
 
 ## 🎨 Diseño (rol: diseñador web)
 
-- Moderno, oscuro y elegante. Paleta: **morado + azul cian** sobre fondo casi negro.
+- Moderno, oscuro y elegante. Paleta: **morado + amarillo** (antes era cian; Andrés lo cambió en la Fase 1) sobre fondo casi negro.
 - Cada bloque del Dashboard va rodeado de **muchas microesferas formando un círculo**, **primero más grandes y luego más chicas**, todas a un espacio del texto.
 - **Todo reacciona al mouse** de forma cool: las esferas se acercan, se dispersan, brillan o laten; hover en tarjetas y botones; transiciones suaves entre pantallas.
 - En celular: reaccionan al toque (y opcionalmente a la inclinación).

@@ -10,7 +10,7 @@ export type ModoEsferas = 'mixto' | 'morado'
 
 type RGB = [number, number, number]
 const MORADO: RGB = [168, 85, 247]
-const CIAN: RGB = [34, 211, 238]
+const AMARILLO: RGB = [250, 204, 21]
 const VIOLETA: RGB = [109, 40, 217]
 const FUCSIA: RGB = [217, 70, 239]
 const PASOS = 20
@@ -128,7 +128,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
     const ctx = lienzo?.getContext('2d')
     if (!lienzo || !ctx) return
 
-    const sprites = { mixto: paleta(MORADO, CIAN), morado: paleta(VIOLETA, FUCSIA) }
+    const sprites = { mixto: paleta(MORADO, AMARILLO), morado: paleta(VIOLETA, FUCSIA) }
     const anillos = new Map<HTMLElement, Anillo>()
     const puntero = { x: -9999, y: -9999, activo: false }
     const incl = { x: 0, y: 0, ox: 0, oy: 0 }
