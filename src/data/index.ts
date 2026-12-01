@@ -1,31 +1,41 @@
 // Capa de datos: TODA la UI lee y escribe por aquí.
-// Fase 2: IndexedDB (Dexie). Fase 6: se le suma la sincronización sin tocar pantallas.
+// IndexedDB (Dexie) es la fuente local. La sincronización (src/sync) se cuelga de
+// `updatedAt` / `deleted` sin que las pantallas sepan que existe.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { nuevoId } from '../lib/id'
 import { calcularResumen, type Resumen } from './calculos'
-import { CONFIG_VACIA, db } from './db'
-import type { DatosNucleo, Movimiento } from './tipos'
+import { CONFIG_VACIA, db, type FilaConfig } from './db'
+import { marcaNueva } from './reloj'
+import type { Celda, Config, DatosNucleo, Deuda, Meta, Movimiento } from './tipos'
 
 export { calcularResumen }
 export type { Resumen, ResumenDeuda, ResumenMeta } from './calculos'
 export type * from './tipos'
 
+const centavos = (n: number) => Math.round(n * 100) / 100
+const vivo = <T extends { deleted: boolean }>(x: T) => !x.deleted
+
+async function leerConfig(): Promise<Config> {
+  const fila = await db.ajustes.get('config')
+  if (!fila) return { ...CONFIG_VACIA }
+  const { id: _id, updatedAt: _u, deleted: _d, ...config } = fila
+  return { ...CONFIG_VACIA, ...config }
+}
+
 /** Todos los datos vivos (sin borrados). `undefined` mientras carga. */
 export function useDatos(): DatosNucleo | undefined {
   return useLiveQuery(async () => {
-    const [movimientos, metas, deudas, ajustes] = await Promise.all([
+    const [movimientos, metas, deudas, config] = await Promise.all([
       db.movimientos.toArray(),
       db.metas.toArray(),
       db.deudas.toArray(),
-      db.ajustes.get('config'),
+      leerConfig(),
     ])
-    const vivo = <T extends { deleted: boolean }>(x: T) => !x.deleted
-    const { id: _id, ...config } = ajustes ?? { id: 'config', ...CONFIG_VACIA }
     return {
       movimientos: movimientos.filter(vivo),
-      metas: metas.filter(vivo),
-      deudas: deudas.filter(vivo),
+      metas: metas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
+      deudas: deudas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
       config,
     }
   })
@@ -36,13 +46,30 @@ export function useResumen(): Resumen | undefined {
   return useMemo(() => (datos ? calcularResumen(datos) : undefined), [datos])
 }
 
+// ── Config ─────────────────────────────────────────
+
+export async function actualizarConfig(cambios: Partial<Config>): Promise<void> {
+  await db.transaction('rw', db.ajustes, async () => {
+    const actual = await leerConfig()
+    const fila: FilaConfig = { ...actual, ...cambios, id: 'config', updatedAt: marcaNueva(), deleted: false }
+    await db.ajustes.put(fila)
+  })
+}
+
+export const guardarSaldosIniciales = (efectivo: number, tarjeta: number) =>
+  actualizarConfig({ saldoInicialEfectivo: centavos(efectivo), saldoInicialTarjeta: centavos(tarjeta) })
+
+export const elegirMetaDashboard = (id: string) => actualizarConfig({ metaDashboardId: id })
+
+// ── Movimientos ────────────────────────────────────
+
 export type DatosMovimiento = Pick<Movimiento, 'fecha' | 'tipo' | 'metodo' | 'monto' | 'descripcion' | 'metaId' | 'deudaId'>
 
 /** Limpia metaId/deudaId que no correspondan al tipo. */
 function normalizar(m: DatosMovimiento): DatosMovimiento {
   return {
     ...m,
-    monto: Math.round(m.monto * 100) / 100,
+    monto: centavos(m.monto),
     descripcion: m.descripcion.trim(),
     metaId: m.tipo === 'Ahorro' ? m.metaId : undefined,
     deudaId: m.tipo === 'Deuda' ? m.deudaId : undefined,
@@ -51,7 +78,7 @@ function normalizar(m: DatosMovimiento): DatosMovimiento {
 
 /** Crea (sin id) o edita (con id) un movimiento. */
 export async function guardarMovimiento(datos: DatosMovimiento, id?: string): Promise<void> {
-  const ahora = Date.now()
+  const ahora = marcaNueva()
   const limpio = normalizar(datos)
   if (id) {
     const actual = await db.movimientos.get(id)
@@ -62,9 +89,9 @@ export async function guardarMovimiento(datos: DatosMovimiento, id?: string): Pr
   }
 }
 
-/** Borrado suave: se marca, no se elimina (para poder sincronizar en la Fase 6). */
+/** Borrado suave: se marca, no se elimina (para que el borrado también se sincronice). */
 export async function borrarMovimiento(id: string): Promise<void> {
-  await db.movimientos.update(id, { deleted: true, updatedAt: Date.now() })
+  await db.movimientos.update(id, { deleted: true, updatedAt: marcaNueva() })
 }
 
 /** Simula guardar el movimiento y devuelve cómo quedarían los saldos (para avisar de negativos). */
@@ -76,3 +103,102 @@ export function simularResumen(datos: DatosNucleo, mov: DatosMovimiento, id?: st
     : [...datos.movimientos, { ...base, ...limpio }]
   return calcularResumen({ ...datos, movimientos })
 }
+
+// ── Metas ──────────────────────────────────────────
+
+export type DatosMeta = Pick<Meta, 'nombre' | 'objetivo'>
+
+/** Crea o edita una meta. La primera meta que se crea queda como meta del Dashboard. */
+export async function guardarMeta(datos: DatosMeta, id?: string): Promise<void> {
+  const ahora = marcaNueva()
+  const limpio = { nombre: datos.nombre.trim(), objetivo: centavos(datos.objetivo) }
+  await db.transaction('rw', db.metas, db.ajustes, async () => {
+    if (id) {
+      await db.metas.update(id, { ...limpio, updatedAt: ahora })
+      return
+    }
+    const nueva: Meta = { ...limpio, id: nuevoId(), createdAt: ahora, updatedAt: ahora, deleted: false }
+    await db.metas.add(nueva)
+    const config = await leerConfig()
+    const actual = config.metaDashboardId ? await db.metas.get(config.metaDashboardId) : undefined
+    if (!actual || actual.deleted) await actualizarConfig({ metaDashboardId: nueva.id })
+  })
+}
+
+/** Borra una meta. Si era la del Dashboard, pasa a la siguiente que quede (o a ninguna). */
+export async function borrarMeta(id: string): Promise<void> {
+  await db.transaction('rw', db.metas, db.ajustes, async () => {
+    await db.metas.update(id, { deleted: true, updatedAt: marcaNueva() })
+    const config = await leerConfig()
+    if (config.metaDashboardId === id) {
+      const restantes = (await db.metas.toArray()).filter(vivo).sort((a, b) => a.createdAt - b.createdAt)
+      await actualizarConfig({ metaDashboardId: restantes[0]?.id ?? null })
+    }
+  })
+}
+
+// ── Deudas ─────────────────────────────────────────
+
+export type DatosDeuda = Pick<Deuda, 'nombre' | 'montoTotal'>
+
+export async function guardarDeuda(datos: DatosDeuda, id?: string): Promise<void> {
+  const ahora = marcaNueva()
+  const limpio = { nombre: datos.nombre.trim(), montoTotal: centavos(datos.montoTotal) }
+  if (id) await db.deudas.update(id, { ...limpio, updatedAt: ahora })
+  else await db.deudas.add({ ...limpio, id: nuevoId(), createdAt: ahora, updatedAt: ahora, deleted: false })
+}
+
+export async function borrarDeuda(id: string): Promise<void> {
+  await db.deudas.update(id, { deleted: true, updatedAt: marcaNueva() })
+}
+
+// ── Reset ──────────────────────────────────────────
+
+export interface OpcionesReset {
+  movimientos: boolean
+  metas: boolean
+  deudas: boolean
+  saldos: boolean
+  notas: boolean
+}
+
+/** Borra (suave) lo elegido. Así el reset también llega a los demás dispositivos al sincronizar. */
+export async function resetear(op: OpcionesReset): Promise<void> {
+  const ahora = marcaNueva()
+  const marcar = { deleted: true, updatedAt: ahora }
+  await db.transaction('rw', [db.movimientos, db.metas, db.deudas, db.notas, db.ajustes], async () => {
+    if (op.movimientos) await db.movimientos.filter(vivo).modify(marcar)
+    if (op.metas) await db.metas.filter(vivo).modify(marcar)
+    if (op.deudas) await db.deudas.filter(vivo).modify(marcar)
+    if (op.notas) await db.notas.filter(vivo).modify(marcar)
+    const cambios: Partial<Config> = {}
+    if (op.saldos) Object.assign(cambios, { saldoInicialEfectivo: 0, saldoInicialTarjeta: 0 })
+    if (op.metas) cambios.metaDashboardId = null
+    if (op.notas) Object.assign(cambios, { notasFilas: CONFIG_VACIA.notasFilas, notasColumnas: CONFIG_VACIA.notasColumnas })
+    if (Object.keys(cambios).length) await actualizarConfig(cambios)
+  })
+}
+
+// ── Notas (mini-Excel) ─────────────────────────────
+
+/** Mapa "A1" → texto escrito. `undefined` mientras carga. */
+export function useCeldas(): Record<string, string> | undefined {
+  return useLiveQuery(async () => {
+    const celdas = await db.notas.toArray()
+    const mapa: Record<string, string> = {}
+    for (const c of celdas) if (!c.deleted && c.valor !== '') mapa[c.id] = c.valor
+    return mapa
+  })
+}
+
+export async function guardarCelda(id: string, valor: string): Promise<void> {
+  const celda: Celda = { id, valor, updatedAt: marcaNueva(), deleted: valor === '' }
+  await db.notas.put(celda)
+}
+
+export async function guardarCeldas(cambios: Record<string, string>): Promise<void> {
+  const ahora = marcaNueva()
+  await db.notas.bulkPut(Object.entries(cambios).map(([id, valor]) => ({ id, valor, updatedAt: ahora, deleted: valor === '' })))
+}
+
+export const cambiarTamanoNotas = (filas: number, columnas: number) => actualizarConfig({ notasFilas: filas, notasColumnas: columnas })

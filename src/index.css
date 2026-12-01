@@ -353,6 +353,9 @@ button {
     border-bottom: 1px solid var(--vidrio-borde);
   }
 }
+.hoja:focus {
+  outline: none;
+}
 .hoja__cabeza {
   display: flex;
   justify-content: space-between;

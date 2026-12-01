@@ -206,8 +206,12 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       const px = puntero.activo && !quieto ? puntero.x : -9999
       const py = puntero.activo && !quieto ? puntero.y : -9999
 
-      incl.x += (incl.ox - incl.x) * 0.06
-      incl.y += (incl.oy - incl.y) * 0.06
+      // La física está afinada "por cuadro a 60 fps"; k la escala al tiempo real para que
+      // se mueva igual en una pantalla de 60 Hz (celular) que en una de 144 Hz (la laptop).
+      const k = Math.min(3, dt * 60)
+      const suave = (f: number) => 1 - Math.pow(1 - f, k)
+      incl.x += (incl.ox - incl.x) * suave(0.06)
+      incl.y += (incl.oy - incl.y) * suave(0.06)
 
       ctx.clearRect(0, 0, ancho, alto)
       ctx.globalCompositeOperation = 'lighter'
@@ -223,8 +227,8 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
             p.vx += (dx / d) * (1 - d / 120) * 30 * dt
             p.vy += (dy / d) * (1 - d / 120) * 30 * dt
           }
-          p.vx *= 0.995
-          p.vy *= 0.995
+          p.vx *= Math.pow(0.995, k)
+          p.vy *= Math.pow(0.995, k)
           p.x += p.vx * dt
           p.y += p.vy * dt
           if (p.x < -10) p.x = ancho + 10
@@ -265,7 +269,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
         }
 
         const dentro = Math.hypot(puntero.x - cx, puntero.y - cy) < R
-        anillo.hover += ((dentro && puntero.activo && !quieto ? 1 : 0) - anillo.hover) * 0.08
+        anillo.hover += ((dentro && puntero.activo && !quieto ? 1 : 0) - anillo.hover) * suave(0.08)
         const respiro = anillo.hover * 0.03 + (grande ? latido * 0.025 : 0)
         const vida = (quieto ? 1 : Math.min(1, (ahora - anillo.nacido) / 700)) * opacidadEfectiva(el)
         const base = tamBase(R)
@@ -283,25 +287,26 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
             p.x = hx
             p.y = hy
           } else {
-            p.vx += (hx - p.x) * RESORTE
-            p.vy += (hy - p.y) * RESORTE
+            p.vx += (hx - p.x) * RESORTE * k
+            p.vy += (hy - p.y) * RESORTE * k
             const dx = p.x - px
             const dy = p.y - py
             const d2 = dx * dx + dy * dy
             if (d2 < ALCANCE_PUNTERO * ALCANCE_PUNTERO) {
               const d = Math.sqrt(d2) || 1
               const f = 1 - d / ALCANCE_PUNTERO
-              p.vx -= (dx / d) * f * f * ATRACCION
-              p.vy -= (dy / d) * f * f * ATRACCION
+              p.vx -= (dx / d) * f * f * ATRACCION * k
+              p.vy -= (dy / d) * f * f * ATRACCION * k
               objetivoBrillo += f
             }
-            p.vx *= FRICCION
-            p.vy *= FRICCION
-            p.x += p.vx
-            p.y += p.vy
+            const friccion = Math.pow(FRICCION, k)
+            p.vx *= friccion
+            p.vy *= friccion
+            p.x += p.vx * k
+            p.y += p.vy * k
             objetivoBrillo += Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy)) * 0.08)
           }
-          p.brillo += (Math.min(1.4, objetivoBrillo) - p.brillo) * 0.15
+          p.brillo += (Math.min(1.4, objetivoBrillo) - p.brillo) * suave(0.15)
 
           let sprite: HTMLCanvasElement
           let alfa: number

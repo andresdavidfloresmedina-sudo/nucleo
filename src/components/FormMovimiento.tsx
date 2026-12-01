@@ -33,9 +33,14 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
   const [guardando, setGuardando] = useState(false)
 
   const { metas, deudas } = datos
-  // Con una sola meta/deuda se salta el paso: se usa esa.
-  const metaId = metas.length === 1 ? metas[0].id : metas.some((m) => m.id === metaElegida) ? metaElegida : undefined
-  const deudaId = deudas.length === 1 ? deudas[0].id : deudas.some((d) => d.id === deudaElegida) ? deudaElegida : undefined
+  // Con una sola meta/deuda se salta el paso: se usa esa. Excepto al editar un movimiento cuya
+  // meta/deuda original ya se borró: ahí hay que elegir a propósito (no reasignar el dinero en silencio).
+  const metaHuerfana = !!editando?.metaId && !metas.some((m) => m.id === editando.metaId)
+  const deudaHuerfana = !!editando?.deudaId && !deudas.some((d) => d.id === editando.deudaId)
+  const autoMeta = metas.length === 1 && !metaHuerfana
+  const autoDeuda = deudas.length === 1 && !deudaHuerfana
+  const metaId = autoMeta ? metas[0].id : metas.some((m) => m.id === metaElegida) ? metaElegida : undefined
+  const deudaId = autoDeuda ? deudas[0].id : deudas.some((d) => d.id === deudaElegida) ? deudaElegida : undefined
 
   const resumen = calcularResumen(datos)
   const abrir = (campo: Exclude<CampoAbierto, null>) => (v: boolean) => setAbierto(v ? campo : null)
@@ -117,12 +122,12 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         {tipo === 'Ahorro' && (
           <motion.div key="meta" className="form__extra" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
             {metas.length === 0 && <p className="form__nota">Aún no tienes metas. Créala en ⚙️ Config.</p>}
-            {metas.length === 1 && (
+            {autoMeta && (
               <p className="form__nota form__nota--ok">
                 Va a tu meta <strong>{metas[0].nombre}</strong>
               </p>
             )}
-            {metas.length > 1 && (
+            {metas.length > 0 && !autoMeta && (
               <Desplegable
                 etiqueta="¿A qué meta?"
                 valor={metaId}
@@ -137,12 +142,12 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         {tipo === 'Deuda' && (
           <motion.div key="deuda" className="form__extra" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
             {deudas.length === 0 && <p className="form__nota">No tienes deudas registradas. Agrégalas en ⚙️ Config.</p>}
-            {deudas.length === 1 && (
+            {autoDeuda && (
               <p className="form__nota form__nota--ok">
                 Abono a <strong>{deudas[0].nombre}</strong>
               </p>
             )}
-            {deudas.length > 1 && (
+            {deudas.length > 0 && !autoDeuda && (
               <Desplegable
                 etiqueta="¿Qué deuda pagas?"
                 valor={deudaId}

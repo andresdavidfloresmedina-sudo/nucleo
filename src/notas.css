@@ -1,0 +1,167 @@
+/* ══ Fase 4: Notas (mini-Excel) ══ */
+
+.pagina--ancha {
+  max-width: 1000px;
+}
+.pagina__cabeza code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.15);
+  color: #e9d5ff;
+  font-size: 0.82em;
+  white-space: nowrap;
+}
+
+.notas__barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(14, 11, 26, 0.75);
+  backdrop-filter: blur(10px);
+}
+.notas__barra:focus-within {
+  border-color: rgba(168, 85, 247, 0.6);
+}
+.notas__ref {
+  min-width: 42px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.14);
+  color: var(--amarillo);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.notas__fx {
+  color: var(--tenue-2);
+  font-style: italic;
+  font-weight: 600;
+}
+.notas__entrada {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--texto);
+  font: 500 1rem var(--cuerpo);
+}
+.notas__entrada::placeholder {
+  color: var(--tenue-2);
+}
+.notas__ok {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--morado-osc), var(--morado));
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notas__rejilla {
+  max-height: calc(100svh - 360px); /* deja ver los botones encima de la barra inferior */
+  min-height: 240px;
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(10, 8, 20, 0.7);
+  outline: none;
+  overscroll-behavior: contain;
+}
+.notas__rejilla:focus-visible {
+  border-color: rgba(168, 85, 247, 0.6);
+}
+.notas__rejilla table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+.notas__rejilla th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 30px;
+  padding: 0 6px;
+  background: #120e20;
+  color: var(--tenue);
+  font-weight: 600;
+  font-size: 0.78rem;
+  border-bottom: 1px solid var(--vidrio-borde);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  user-select: none;
+}
+.notas__rejilla tbody th {
+  left: 0;
+  z-index: 1;
+  width: 44px;
+  min-width: 44px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-right: 1px solid var(--vidrio-borde);
+}
+.notas__rejilla .notas__esquina {
+  left: 0;
+  z-index: 3;
+}
+.notas__rejilla th.es-activa {
+  color: var(--amarillo);
+  background: #1d1530;
+}
+
+.celda {
+  min-width: 96px;
+  max-width: 180px;
+  height: 36px;
+  padding: 0 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+  user-select: none;
+  touch-action: manipulation;
+}
+.celda:hover {
+  background: rgba(168, 85, 247, 0.07);
+}
+.celda.es-num {
+  text-align: right;
+}
+.celda.es-formula {
+  color: #fde68a;
+}
+.celda.es-error {
+  color: var(--rojo);
+  font-weight: 600;
+  text-align: center;
+}
+.celda.es-sel {
+  position: relative;
+  background: rgba(168, 85, 247, 0.14);
+  box-shadow: inset 0 0 0 2px var(--amarillo);
+}
+.celda.es-editando {
+  background: rgba(250, 204, 21, 0.08);
+  color: var(--texto);
+}
+
+.notas__acciones {
+  display: flex;
+  gap: 10px;
+}
+.notas__acciones .boton {
+  flex: 1;
+}
+.notas__acciones .boton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -32,6 +32,16 @@ export interface Config {
   saldoInicialEfectivo: number
   saldoInicialTarjeta: number
   metaDashboardId: string | null
+  notasFilas: number
+  notasColumnas: number
+}
+
+/** Una celda de Notas (mini-Excel). id = "A1", "C12"… */
+export interface Celda {
+  id: string
+  valor: string // lo que escribió el usuario (número, texto o fórmula "=…")
+  updatedAt: number
+  deleted: boolean
 }
 
 export interface DatosNucleo {

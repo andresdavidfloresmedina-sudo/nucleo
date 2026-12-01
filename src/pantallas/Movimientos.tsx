@@ -63,6 +63,14 @@ function useMemoriaScroll(listo: boolean) {
   }, [])
 }
 
+/** Título cuando no hay descripción: "Para Bici", "Abono a Préstamo de mamá", "Gasto"… */
+function titulo(m: Movimiento, datos: DatosNucleo): string {
+  if (m.descripcion) return m.descripcion
+  if (m.tipo === 'Ahorro') return `Para ${datos.metas.find((x) => x.id === m.metaId)?.nombre ?? 'una meta'}`
+  if (m.tipo === 'Deuda') return `Abono a ${datos.deudas.find((x) => x.id === m.deudaId)?.nombre ?? 'una deuda'}`
+  return m.tipo
+}
+
 function subtitulo(m: Movimiento, datos: DatosNucleo): string {
   if (m.tipo === 'Ahorro') return `Ahorro → ${datos.metas.find((x) => x.id === m.metaId)?.nombre ?? 'meta borrada'} · ${m.metodo}`
   if (m.tipo === 'Deuda') return `Abono → ${datos.deudas.find((x) => x.id === m.deudaId)?.nombre ?? 'deuda borrada'} · ${m.metodo}`
@@ -123,7 +131,7 @@ export function Movimientos() {
                             {e.icono}
                           </span>
                           <span className="mov__texto">
-                            <span className="mov__desc">{m.descripcion || m.tipo}</span>
+                            <span className="mov__desc">{titulo(m, datos)}</span>
                             <span className="mov__sub">{subtitulo(m, datos)}</span>
                           </span>
                           <span className={`mov__monto ${m.tipo === 'Ingreso' ? 'es-ingreso' : ''}`}>

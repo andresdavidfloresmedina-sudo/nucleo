@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion'
 import { IconoDashboard, IconoMovimientos } from './Iconos'
 
-export type Pantalla = 'dashboard' | 'movimientos'
+export type Pantalla = 'dashboard' | 'movimientos' | 'config' | 'notas'
 
-const PESTANAS: { id: Pantalla; nombre: string; Icono: () => React.JSX.Element }[] = [
+const PESTANAS: { id: 'dashboard' | 'movimientos'; nombre: string; Icono: () => React.JSX.Element }[] = [
   { id: 'dashboard', nombre: 'Dashboard', Icono: IconoDashboard },
   { id: 'movimientos', nombre: 'Movimientos', Icono: IconoMovimientos },
 ]

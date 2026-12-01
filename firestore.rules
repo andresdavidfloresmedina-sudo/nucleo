@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para NÚCLEO.
+// Pégalas en: Consola de Firebase → Firestore Database → Reglas → Publicar.
+//
+//  · Cada persona solo puede leer y escribir dentro de users/{su uid}/...
+//  · Gana la última escritura: la nube rechaza una versión con `updatedAt` MENOR
+//    que la que ya tiene (la app lo detecta y descarta esa versión vieja).
+//  · Nunca se borra de verdad (borrado suave con `deleted: true`).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{tabla}/{docId} {
+      function esDueno() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function tablaValida() {
+        return tabla in ['movimientos', 'metas', 'deudas', 'ajustes', 'notas'];
+      }
+      function docValido() {
+        return request.resource.data.id == docId
+            && request.resource.data.updatedAt is number
+            && request.resource.data.deleted is bool;
+      }
+      function noEsMasViejo() {
+        return resource == null || request.resource.data.updatedAt >= resource.data.updatedAt;
+      }
+
+      allow read: if esDueno() && tablaValida();
+      allow create, update: if esDueno() && tablaValida() && docValido() && noEsMasViejo();
+      allow delete: if false;
+    }
+    // Todo lo demás: prohibido.
+    match /{todo=**} {
+      allow read, write: if false;
+    }
+  }
+}

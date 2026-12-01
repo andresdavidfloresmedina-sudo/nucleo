@@ -5,6 +5,37 @@ Una sola base de código: **página web para Chrome (PC) + app Android + app de 
 
 ---
 
+## 📍 Estado actual (2026-12-01) — léelo primero
+
+Si algo de este documento contradice al código, manda el código.
+
+| Fase | Estado |
+|---|---|
+| 1 Dashboard | ✅ Aprobada. Paleta cambiada a **morado + amarillo** (ya no cian). |
+| 2 Movimientos + IndexedDB | ✅ Hecha. |
+| 3 Config | ✅ Hecha (saldos, metas con ★ del Dashboard, deudas, reset por partes). |
+| 4 Notas | ✅ Hecha (`src/lib/formulas.ts`, parser propio, con tests). |
+| 5 PWA | ✅ En local (instalable, funciona sin internet). ⏳ **Falta publicar**: crear el repo `nucleo` y subirlo — no se hizo sin permiso de Andrés. Workflow listo en `.github/workflows/deploy.yml`. |
+| 6 Sync Firebase | ✅ Código y tests del motor. ⏳ **Falta que Andrés cree el proyecto de Firebase** y pegue su config en `src/sync/config.ts`; reglas en `firestore.rules`. |
+| 7 Pruebas | ✅ `npm test` (Vitest): cálculos, fórmulas y motor de sync con dos "dispositivos" falsos (fake-indexeddb). |
+
+**Comandos** (desde `nucleo/`; Node está en `C:\Program Files\nodejs`, puede no estar en el PATH de sesiones viejas):
+`npm run dev` (servidor + IP para el celular) · `npm test` · `npm run lint` · `npm run build` · `npx vite preview` (probar la PWA/offline).
+
+**Mapa del código:**
+- `src/data/` — capa de datos. `db.ts` (Dexie, `crearBase()`; v2 añadió `notas` y `updatedAt` en `ajustes`), `index.ts` (hooks `useDatos`/`useResumen`/`useCeldas` y TODAS las escrituras), `calculos.ts`, `prueba.ts` (datos inventados; **solo se cargan en `npm run dev`**, la versión publicada arranca vacía).
+- `src/sync/` — `motor.ts` (no sabe de Firebase: sube lo que cambió desde la última marca, baja con listeners, gana `updatedAt` mayor, evita ecos), `firebase.ts` (se carga con import dinámico solo si hay config), `index.ts` (sesión como store), `config.ts` (**null = sin sync**).
+- `src/pantallas/` — Dashboard, Movimientos, Config, Notas. `src/components/CampoEsferas.tsx` = un solo canvas que dibuja los anillos alrededor de cada `[data-orb]`.
+- Navegación: estado en `App.tsx` + `history` para que el botón "atrás" de Android regrese al Dashboard.
+
+**Trampas conocidas:**
+- En Chrome reciente `window.scrollTo()` devuelve una promesa: nunca la regreses desde un `useEffect` (usa llaves).
+- El fondo de la página va en `<html>`, no en `<body>`, o tapa al canvas (z-index negativo).
+- Toda escritura debe poner `updatedAt: Date.now()` y borrar = `deleted: true` (nunca borrar de verdad), o la sync no la verá.
+- Datos de prueba con `updatedAt` fijo y viejo (`MARCA_PRUEBA`) para que cualquier dato real les gane.
+
+---
+
 ## 👤 Cómo trabajar con Andrés
 
 - Programa en Python y C++, usa VS Code. PC con Windows y celular Android.
@@ -71,7 +102,7 @@ Config     { saldoInicialEfectivo, saldoInicialTarjeta, metaDashboardId }
 - Los saldos iniciales **no** afectan metas ni deudas.
 - Comprobación con la hoja original: tarjeta inicial 1250.5 − gasto 300 = 950.5; + efectivo 400 = 1350.5 ✅
 - Si un gasto deja un saldo negativo: **avisar, no bloquear** (mostrar el número en rojo).
-- Montos: **sin símbolo de moneda ni "MXN"**, con separador de miles y 2 decimales (ej. `1,350.50`). *(Confirmar con Andrés en la Fase 1.)*
+- Montos: **con `$` pero sin "MXN"**, separador de miles y 2 decimales (ej. `$1,350.50`). *(Confirmado por Andrés en la Fase 1.)*
 
 ---
 
@@ -95,7 +126,7 @@ Config     { saldoInicialEfectivo, saldoInicialTarjeta, metaDashboardId }
 ```
 - Saludo / nombre de Andrés y el nombre **NÚCLEO**.
 - **Meta**: la meta elegida como "meta del dashboard" en Config → ahorrado, falta, anillo de progreso.
-- **Deuda**: total restante y abonado. *(Supuesto: si hay varias deudas, mostrar la suma y al tocar ver cada una — confirmar con Andrés.)*
+- **Deuda**: total restante y abonado; con varias deudas se muestra la suma y al tocar se ve cada una. **La Meta NO**: solo la elegida en Config, una sola. *(Confirmado por Andrés.)*
 - Solo lo necesario, nada de relleno.
 
 ### Movimientos

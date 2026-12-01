@@ -1,7 +1,9 @@
 // Datos de PRUEBA inventados (Fase 1). No son datos reales de dinero.
 import type { DatosNucleo, Deuda, Meta, Movimiento } from './tipos'
 
-const t = Date.UTC(2026, 10, 1)
+/** Fecha fija y vieja de los datos de prueba: cualquier dato real (más nuevo) les gana al sincronizar. */
+export const MARCA_PRUEBA = Date.UTC(2026, 10, 1)
+const t = MARCA_PRUEBA
 const doc = (id: string) => ({ id, createdAt: t, updatedAt: t, deleted: false })
 
 const metas: Meta[] = [
@@ -42,5 +44,5 @@ export const datosDePrueba: DatosNucleo = {
   movimientos,
   metas,
   deudas,
-  config: { saldoInicialEfectivo: 1200, saldoInicialTarjeta: 4500, metaDashboardId: 'meta-laptop' },
+  config: { saldoInicialEfectivo: 1200, saldoInicialTarjeta: 4500, metaDashboardId: 'meta-laptop', notasFilas: 30, notasColumnas: 10 },
 }
