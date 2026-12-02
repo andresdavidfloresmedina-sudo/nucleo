@@ -16,7 +16,7 @@ Si algo de este documento contradice al código, manda el código.
 | 3 Config | ✅ Hecha (saldos, metas con ★ del Dashboard, deudas, reset por partes). |
 | 4 Notas | ✅ Hecha (`src/lib/formulas.ts`, parser propio, con tests). |
 | 5 PWA | ✅ **Publicada**: https://andresdavidfloresmedina-sudo.github.io/nucleo/ — repo público `andresdavidfloresmedina-sudo/nucleo` (rama `main`). Cada push corre pruebas; publicar = Actions → "Pruebas y deploy" → Run workflow (`gh workflow run "Pruebas y deploy"`). **El repo es público: nada de datos reales ni personales aquí.** |
-| 6 Sync Firebase | ✅ Código y tests del motor. ⏳ **Falta que Andrés cree el proyecto de Firebase** y pegue su config en `src/sync/config.ts`; reglas en `firestore.rules`. |
+| 6 Sync Firebase | ✅ Conectado al proyecto `nucleo-b1e47` (config en `src/sync/config.ts`, reglas en `firestore.rules`, pegadas a mano en la consola). Falta que Andrés inicie sesión en PC y cel. |
 | 7 Pruebas | ✅ `npm test` (Vitest): cálculos, fórmulas y motor de sync con dos "dispositivos" falsos (fake-indexeddb). |
 
 **Comandos** (desde `nucleo/`; Node está en `C:\Program Files\nodejs`, puede no estar en el PATH de sesiones viejas):
