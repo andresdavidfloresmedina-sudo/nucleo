@@ -33,7 +33,13 @@ Si algo de este documento contradice al código, manda el código.
 - El formulario de movimientos recuerda el último **tipo, método, meta y deuda** (`localStorage` `nucleo:ultimo-movimiento`); monto y descripción salen vacíos. Descripción **sin placeholder** (Andrés no quiere texto de ejemplo).
 - Notas pensado para **no escribir fórmulas** (`src/lib/hoja.ts`, con tests): botones Sumar/Restar/Multiplicar/Dividir/Promedio → elegir celdas → tocar dónde va el resultado; ✥ arrastra para mover (actualiza referencias como Excel); ■ arrastra para continuar series (5, 10 → 15, 20; "Semana 1" → "Semana 2"; fórmulas se recorren); escribir `500-250` + Enter guarda `=500-250` y muestra 250; Deshacer (Ctrl+Z); "Varias" = selección múltiple en celular.
 
+**Más ajustes (2026-12-01, noche):**
+- Nombre: **"Núcleo"** (solo la N mayúscula) en el encabezado, la pestaña y el manifest.
+- **Horizontal en celular** (`src/horizontal.css`, solo con `orientation: landscape` y altura ≤ 520px): riel izquierdo (Núcleo, saludo, Notas, Config), barra Dashboard/Movimientos en columna a la derecha y la X del Dashboard aplanada con las bolitas del mismo tamaño que parado. Manifest con `orientation: 'any'`.
+- Ícono: fondo blanco, anillo de progreso con degradado morado → rosa → amarillo y punto morado al centro (`public/logo.svg`; se regenera con `npx pwa-assets-generator`).
+
 **Trampas conocidas:**
+- Rendimiento del canvas: no uses `getComputedStyle` ni el tamaño con `transform` (getBoundingClientRect) por cuadro para los anillos; `CampoEsferas` lee la opacidad del estilo en línea y el radio de `offsetWidth`. `Monto` cuenta escribiendo en el DOM, no con setState por cuadro. Nada de `filter: blur()` en las salidas de pantalla ni `layout` de Framer en la lista de movimientos: todo eso tiraba los FPS al cambiar de pantalla en el celular.
 - En Chrome reciente `window.scrollTo()` devuelve una promesa: nunca la regreses desde un `useEffect` (usa llaves).
 - El fondo de la página va en `<html>`, no en `<body>`, o tapa al canvas (z-index negativo).
 - Toda escritura debe poner `updatedAt: Date.now()` y borrar = `deleted: true` (nunca borrar de verdad), o la sync no la verá.

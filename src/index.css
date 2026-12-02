@@ -110,9 +110,9 @@ button {
 .marca {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: 0.8rem;
-  letter-spacing: 0.42em;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
   background: linear-gradient(90deg, var(--morado), var(--amarillo));
   -webkit-background-clip: text;
   background-clip: text;

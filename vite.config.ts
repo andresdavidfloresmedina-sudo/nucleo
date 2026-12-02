@@ -15,13 +15,14 @@ export default defineConfig({
       registerType: 'autoUpdate', // al publicar una versión nueva, la app se actualiza sola
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'NÚCLEO — Finanzas',
-        short_name: 'NÚCLEO',
+        name: 'Núcleo',
+        short_name: 'Núcleo',
         description: 'Tus gastos, ahorros y deudas, en PC y celular, con o sin internet.',
         lang: 'es-MX',
         theme_color: '#06050b',
         background_color: '#06050b',
         display: 'standalone',
+        orientation: 'any', // se puede usar acostado (horizontal) o parado
         start_url: '.',
         scope: '.',
         icons: [

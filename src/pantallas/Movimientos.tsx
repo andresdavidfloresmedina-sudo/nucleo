@@ -102,7 +102,7 @@ export function Movimientos() {
   }, [datos])
 
   return (
-    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, filter: 'blur(6px)' }} transition={{ duration: 0.35 }}>
+    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35 }}>
       <header className="movs__cabeza">
         <h2>Movimientos</h2>
         {datos && <span>{datos.movimientos.length} en total</span>}
@@ -125,7 +125,7 @@ export function Movimientos() {
                   {movs.map((m) => {
                     const e = ESTILO_TIPO[m.tipo]
                     return (
-                      <motion.li key={m.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -40 }}>
+                      <motion.li key={m.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -40 }}>
                         <button type="button" className="mov" style={{ '--color-tipo': e.color } as React.CSSProperties} onClick={() => abrir(m)}>
                           <span className="mov__icono" aria-hidden="true">
                             {e.icono}

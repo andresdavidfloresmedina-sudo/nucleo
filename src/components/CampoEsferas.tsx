@@ -83,11 +83,16 @@ function crearSprite(rgb: string): HTMLCanvasElement {
 
 const paleta = (a: RGB, b: RGB) => Array.from({ length: PASOS }, (_, i) => crearSprite(mezclar(a, b, i / (PASOS - 1))))
 
-/** Opacidad real del elemento (multiplica la de sus ancestros), para que el anillo se desvanezca con su bloque. */
+/**
+ * Opacidad real del elemento (multiplica la de sus ancestros), para que el anillo se desvanezca con su bloque.
+ * Lee solo el estilo en línea (ahí escribe Framer Motion sus animaciones): getComputedStyle en cada
+ * cuadro obligaba al navegador a recalcular estilos a media transición y tiraba los FPS en el celular.
+ */
 function opacidadEfectiva(el: HTMLElement): number {
   let o = 1
   for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
-    o *= Number(getComputedStyle(n).opacity)
+    const v = n.style.opacity
+    if (v !== '') o *= Number(v)
     if (o < 0.01) return 0
   }
   return o
@@ -249,11 +254,13 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
 
       nodos.forEach((el) => {
         const rect = el.getBoundingClientRect()
-        if (rect.width < 4) return
+        if (rect.width < 4 || el.offsetWidth < 4) return
         vistos.add(el)
         const cx = rect.left + rect.width / 2
         const cy = rect.top + rect.height / 2
-        const R = rect.width / 2
+        // Radio sin la escala de la animación de entrada: si no, el anillo se regeneraba varias
+        // veces mientras el bloque crecía (0.6 → 1) y daba tirones al volver al Dashboard.
+        const R = el.offsetWidth / 2
         const grande = el.dataset.tam === 'lg'
         const capas = grande ? 4 : 3
         const progAttr = el.dataset.progreso

@@ -17,7 +17,7 @@ export function Encabezado({ actual, onIr }: { actual: Pantalla; onIr: (p: Panta
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        <span className="marca">NÚCLEO</span>
+        <span className="marca">Núcleo</span>
         <span className="saludo">
           {saludo()}, <span>Andrés</span>
         </span>
