@@ -62,8 +62,14 @@ button {
     radial-gradient(40% 40% at 50% 50%, rgba(88, 28, 135, 0.18), transparent 75%),
     var(--bg);
 }
+/* Capas fijas y permanentes: así el cambio a morado (Movimientos) solo funde capas en el GPU,
+   sin volver a pintar degradados de pantalla completa al empezar y al terminar (tirón en el celular). */
+.fondo {
+  will-change: transform;
+}
 .fondo::after {
   content: '';
+  will-change: opacity;
   opacity: 0;
   transition: opacity 0.6s ease;
   background:

@@ -4,16 +4,26 @@
 //  · polvo de fondo
 // Reacciona al mouse/toque (atrae, brilla, onda expansiva al hacer clic),
 // a la inclinación del celular y respeta prefers-reduced-motion.
+//
+// Rendimiento (importante en celular):
+//  · el dibujo va por WebGL en una sola llamada por cuadro (ver pintorEsferas.ts)
+//  · la aparición/desaparición de los anillos la lleva este mismo reloj, sin leer estilos del DOM
+//    (Framer Motion anima la opacidad en el navegador y el DOM no la ve a medio camino)
 import { useEffect, useRef } from 'react'
+import { crearPintor, type Pintor, type RGB } from './pintorEsferas'
 
 export type ModoEsferas = 'mixto' | 'morado'
 
-type RGB = [number, number, number]
-const MORADO: RGB = [168, 85, 247]
-const AMARILLO: RGB = [250, 204, 21]
-const VIOLETA: RGB = [109, 40, 217]
-const FUCSIA: RGB = [217, 70, 239]
-const PASOS = 20
+const PALETAS: Record<ModoEsferas, [RGB, RGB]> = {
+  mixto: [
+    [168, 85, 247],
+    [250, 204, 21],
+  ],
+  morado: [
+    [109, 40, 217],
+    [217, 70, 239],
+  ],
+}
 
 // radio relativo al borde del bloque, tamaño relativo, separación (en diámetros) y giro (rad/s)
 const CAPAS = [
@@ -29,6 +39,8 @@ const ALCANCE_PUNTERO = 110
 const ATRACCION = 1.4
 const ALCANCE_ONDA = 260
 const FUERZA_ONDA = 16
+const APARECER = 0.55 // s que tarda un anillo en encenderse (después de su retraso)
+const DESVANECER = 0.3 // s que tardan en apagarse todos al salir del Dashboard (igual que la salida de la pantalla)
 
 interface Particula {
   capa: number
@@ -46,6 +58,8 @@ interface Anillo {
   R: number // radio con el que se generaron las partículas
   hover: number
   nacido: number
+  retraso: number // s, el mismo con el que aparece su bloque
+  arrancado: boolean
   semilla: number
   particulas: Particula[]
 }
@@ -61,44 +75,8 @@ interface Polvo {
   tono: number
 }
 
-const mezclar = (a: RGB, b: RGB, t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')
-
-function crearSprite(rgb: string): HTMLCanvasElement {
-  const tam = 64
-  const c = document.createElement('canvas')
-  c.width = c.height = tam
-  const g = c.getContext('2d')
-  if (!g) return c
-  const h = tam / 2
-  const grad = g.createRadialGradient(h, h, 0, h, h, h)
-  grad.addColorStop(0, 'rgba(255,255,255,1)')
-  grad.addColorStop(0.1, `rgba(${rgb},1)`)
-  grad.addColorStop(0.25, `rgba(${rgb},0.5)`)
-  grad.addColorStop(0.5, `rgba(${rgb},0.1)`)
-  grad.addColorStop(1, `rgba(${rgb},0)`)
-  g.fillStyle = grad
-  g.fillRect(0, 0, tam, tam)
-  return c
-}
-
-const paleta = (a: RGB, b: RGB) => Array.from({ length: PASOS }, (_, i) => crearSprite(mezclar(a, b, i / (PASOS - 1))))
-
-/**
- * Opacidad real del elemento (multiplica la de sus ancestros), para que el anillo se desvanezca con su bloque.
- * Lee solo el estilo en línea (ahí escribe Framer Motion sus animaciones): getComputedStyle en cada
- * cuadro obligaba al navegador a recalcular estilos a media transición y tiraba los FPS en el celular.
- */
-function opacidadEfectiva(el: HTMLElement): number {
-  let o = 1
-  for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
-    const v = n.style.opacity
-    if (v !== '') o *= Number(v)
-    if (o < 0.01) return 0
-  }
-  return o
-}
-
 const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
+const suavizar = (x: number) => x * x * (3 - 2 * x)
 
 function generarParticulas(R: number, capas: number, cx: number, cy: number, desdeCentro: boolean): Particula[] {
   const lista: Particula[] = []
@@ -118,22 +96,40 @@ function generarParticulas(R: number, capas: number, cx: number, cy: number, des
   return lista
 }
 
-export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: boolean }) {
+function crearPolvo(ancho: number, alto: number): Polvo {
+  return {
+    x: Math.random() * ancho,
+    y: Math.random() * alto,
+    vx: (Math.random() - 0.5) * 14,
+    vy: (Math.random() - 0.5) * 14,
+    s: 0.6 + Math.random() * 1.3,
+    a: 0.15 + Math.random() * 0.35,
+    fase: Math.random() * 6.283,
+    tono: Math.random(),
+  }
+}
+
+/**
+ * @param activo  true mientras se ve el Dashboard: al pasar a false los anillos se apagan junto con la pantalla.
+ */
+export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; reducido: boolean; activo: boolean }) {
   const lienzoRef = useRef<HTMLCanvasElement>(null)
   const modoRef = useRef(modo)
   const reducidoRef = useRef(reducido)
+  const activoRef = useRef(activo)
 
   useEffect(() => {
     modoRef.current = modo
     reducidoRef.current = reducido
-  }, [modo, reducido])
+    activoRef.current = activo
+  }, [modo, reducido, activo])
 
   useEffect(() => {
     const lienzo = lienzoRef.current
-    const ctx = lienzo?.getContext('2d')
-    if (!lienzo || !ctx) return
+    if (!lienzo) return
+    let pintor: Pintor | null = crearPintor(lienzo)
+    if (!pintor) return
 
-    const sprites = { mixto: paleta(MORADO, AMARILLO), morado: paleta(VIOLETA, FUCSIA) }
     const anillos = new Map<HTMLElement, Anillo>()
     const puntero = { x: -9999, y: -9999, activo: false }
     const incl = { x: 0, y: 0, ox: 0, oy: 0 }
@@ -144,25 +140,17 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
     let ultimo = performance.now()
     let raf = 0
     let semillas = 0
+    let visible = activoRef.current ? 1 : 0 // encendido global de los anillos
 
     const redimensionar = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       ancho = window.innerWidth
       alto = window.innerHeight
-      lienzo.width = Math.round(ancho * dpr)
-      lienzo.height = Math.round(alto * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      pintor?.redimensionar(ancho, alto, dpr)
+      // El polvo se conserva (en el celular la ventana cambia de alto al esconderse la barra de Chrome).
       const n = Math.round(Math.min(80, Math.max(30, (ancho * alto) / 9000)))
-      polvo = Array.from({ length: n }, () => ({
-        x: Math.random() * ancho,
-        y: Math.random() * alto,
-        vx: (Math.random() - 0.5) * 14,
-        vy: (Math.random() - 0.5) * 14,
-        s: 0.6 + Math.random() * 1.3,
-        a: 0.15 + Math.random() * 0.35,
-        fase: Math.random() * 6.283,
-        tono: Math.floor(Math.random() * PASOS),
-      }))
+      while (polvo.length < n) polvo.push(crearPolvo(ancho, alto))
+      polvo.length = n
     }
 
     const onda = (x: number, y: number) => {
@@ -200,14 +188,22 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       incl.ox = Math.max(-1, Math.min(1, e.gamma / 35))
       incl.oy = Math.max(-1, Math.min(1, (e.beta - 45) / 35))
     }
+    // Android puede quitarle el GPU a la página (p. ej. al ir a otra app): se recrea al volver.
+    const alPerderGPU = (e: Event) => e.preventDefault()
+    const alRecuperarGPU = () => {
+      pintor = crearPintor(lienzo)
+      redimensionar()
+    }
 
     const paso = (ahora: number) => {
       raf = requestAnimationFrame(paso)
+      if (!pintor) return
+      const lapiz = pintor
       const quieto = reducidoRef.current
       const dt = Math.min(0.05, (ahora - ultimo) / 1000)
       ultimo = ahora
       if (!quieto) t += dt
-      const pal = sprites[modoRef.current]
+      const [colA, colB] = PALETAS[modoRef.current]
       const px = puntero.activo && !quieto ? puntero.x : -9999
       const py = puntero.activo && !quieto ? puntero.y : -9999
 
@@ -218,8 +214,12 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       incl.x += (incl.ox - incl.x) * suave(0.06)
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
-      ctx.clearRect(0, 0, ancho, alto)
-      ctx.globalCompositeOperation = 'lighter'
+      const meta = activoRef.current ? 1 : 0
+      if (quieto) visible = meta
+      else if (visible < meta) visible = Math.min(meta, visible + dt / DESVANECER)
+      else if (visible > meta) visible = Math.max(meta, visible - dt / DESVANECER)
+
+      lapiz.empezar(colA, colB)
 
       // ── Polvo de fondo ──
       for (const p of polvo) {
@@ -242,9 +242,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           if (p.y > alto + 10) p.y = -10
         }
         const titilar = quieto ? 1 : 0.6 + 0.4 * Math.sin(t * 1.5 + p.fase)
-        const s = p.s * 4
-        ctx.globalAlpha = p.a * titilar
-        ctx.drawImage(pal[p.tono], p.x - s, p.y - s, s * 2, s * 2)
+        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, p.tono)
       }
 
       // ── Anillos ──
@@ -253,23 +251,32 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       const latido = quieto ? 0 : Math.pow(Math.max(0, Math.sin(t * 3.6)), 16) + 0.6 * Math.pow(Math.max(0, Math.sin(t * 3.6 - 0.55)), 16)
 
       nodos.forEach((el) => {
-        const rect = el.getBoundingClientRect()
-        if (rect.width < 4 || el.offsetWidth < 4) return
+        // Radio sin la escala de la animación de entrada (offsetWidth), centro con ella (rect).
+        const R = el.offsetWidth / 2
+        if (R < 2) return
         vistos.add(el)
+
+        let anillo = anillos.get(el)
+        if (!anillo) {
+          anillo = { R, hover: 0, nacido: ahora, retraso: Number(el.dataset.retraso) || 0, arrancado: false, semilla: semillas++ * 1.7, particulas: [] }
+          anillos.set(el, anillo)
+        }
+        // Espera el mismo retraso que su bloque; así el anillo nace a la vez que el texto.
+        const edad = (ahora - anillo.nacido) / 1000 - (quieto ? 0 : anillo.retraso)
+        if (edad < 0) return
+
+        const rect = el.getBoundingClientRect()
         const cx = rect.left + rect.width / 2
         const cy = rect.top + rect.height / 2
-        // Radio sin la escala de la animación de entrada: si no, el anillo se regeneraba varias
-        // veces mientras el bloque crecía (0.6 → 1) y daba tirones al volver al Dashboard.
-        const R = el.offsetWidth / 2
         const grande = el.dataset.tam === 'lg'
         const capas = grande ? 4 : 3
         const progAttr = el.dataset.progreso
         const progreso = progAttr === undefined ? null : Number(progAttr)
 
-        let anillo = anillos.get(el)
-        if (!anillo) {
-          anillo = { R, hover: 0, nacido: ahora, semilla: semillas++ * 1.7, particulas: generarParticulas(R, capas, cx, cy, !quieto) }
-          anillos.set(el, anillo)
+        if (!anillo.arrancado) {
+          anillo.arrancado = true
+          anillo.R = R
+          anillo.particulas = generarParticulas(R, capas, cx, cy, !quieto)
         } else if (Math.abs(R - anillo.R) / anillo.R > 0.15) {
           anillo.R = R
           anillo.particulas = generarParticulas(R, capas, cx, cy, false)
@@ -278,7 +285,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
         const dentro = Math.hypot(puntero.x - cx, puntero.y - cy) < R
         anillo.hover += ((dentro && puntero.activo && !quieto ? 1 : 0) - anillo.hover) * suave(0.08)
         const respiro = anillo.hover * 0.03 + (grande ? latido * 0.025 : 0)
-        const vida = (quieto ? 1 : Math.min(1, (ahora - anillo.nacido) / 700)) * opacidadEfectiva(el)
+        const vida = (quieto ? 1 : suavizar(Math.min(1, edad / APARECER))) * visible
         const base = tamBase(R)
 
         for (const p of anillo.particulas) {
@@ -315,29 +322,26 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           }
           p.brillo += (Math.min(1.4, objetivoBrillo) - p.brillo) * suave(0.15)
 
-          let sprite: HTMLCanvasElement
+          let tono: number
           let alfa: number
           if (progreso !== null) {
-            const frac = (((p.ang + Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2)
+            const frac = ((((p.ang + Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2)
             const encendida = frac <= progreso
-            sprite = encendida ? pal[PASOS - 1] : pal[0]
+            tono = encendida ? 1 : 0
             alfa = encendida ? 1 : 0.2 + p.brillo * 0.4
           } else {
-            const u = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
-            sprite = pal[Math.round(u * (PASOS - 1))]
+            tono = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
             alfa = 0.8
           }
           const s = base * capa.tam * (1 + p.brillo * 0.7) * 4
-          ctx.globalAlpha = Math.min(1, alfa + p.brillo * 0.5) * vida
-          ctx.drawImage(sprite, p.x - s, p.y - s, s * 2, s * 2)
+          lapiz.punto(p.x, p.y, s, Math.min(1, alfa + p.brillo * 0.5) * vida, tono)
         }
       })
 
       anillos.forEach((_, el) => {
         if (!vistos.has(el)) anillos.delete(el)
       })
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'source-over'
+      lapiz.terminar()
     }
 
     redimensionar()
@@ -348,10 +352,13 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
     window.addEventListener('pointercancel', alSoltar, { passive: true })
     window.addEventListener('pointerout', alSalir, { passive: true })
     window.addEventListener('deviceorientation', alInclinar, { passive: true })
+    lienzo.addEventListener('webglcontextlost', alPerderGPU)
+    lienzo.addEventListener('webglcontextrestored', alRecuperarGPU)
     raf = requestAnimationFrame(paso)
 
     return () => {
       cancelAnimationFrame(raf)
+      pintor?.destruir()
       window.removeEventListener('resize', redimensionar)
       window.removeEventListener('pointermove', alMover)
       window.removeEventListener('pointerdown', alPresionar)
@@ -359,6 +366,8 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       window.removeEventListener('pointercancel', alSoltar)
       window.removeEventListener('pointerout', alSalir)
       window.removeEventListener('deviceorientation', alInclinar)
+      lienzo.removeEventListener('webglcontextlost', alPerderGPU)
+      lienzo.removeEventListener('webglcontextrestored', alRecuperarGPU)
     }
   }, [])
 

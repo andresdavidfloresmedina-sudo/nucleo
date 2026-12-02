@@ -48,19 +48,24 @@
 .linea__dia {
   position: relative;
   padding-left: 22px;
-  margin-bottom: 22px;
+  padding-bottom: 22px; /* espacio por dentro (no margen) para que la línea del tiempo no se corte */
+  /* Los días fuera de pantalla no se pintan ni se acomodan: con muchos movimientos, entrar y salir
+     de esta pantalla repintaba la lista entera (miles de px) y daba tirones en el celular. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+  overflow-clip-margin: 28px; /* deja ver sombras y el brillo de las tarjetas */
 }
 .linea__dia::before {
   content: "";
   position: absolute;
   left: 5px;
   top: 10px;
-  bottom: -22px;
+  bottom: 0;
   width: 1px;
   background: linear-gradient(rgba(168, 85, 247, 0.5), rgba(168, 85, 247, 0.05));
 }
 .linea__dia:last-child::before {
-  bottom: 0;
+  bottom: 22px;
 }
 .linea__fecha {
   position: relative;

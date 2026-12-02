@@ -68,7 +68,7 @@ function Nucleo() {
   return (
     <>
       <div className={`fondo ${pantalla === 'movimientos' ? 'fondo--morado' : ''}`} aria-hidden="true" />
-      <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} />
+      <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} activo={pantalla === 'dashboard'} />
 
       <div className="app">
         <Encabezado actual={pantalla} onIr={irDesdeEncabezado} />

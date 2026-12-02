@@ -23,7 +23,12 @@ async function leerConfig(): Promise<Config> {
   return { ...CONFIG_VACIA, ...config }
 }
 
-/** Todos los datos vivos (sin borrados). `undefined` mientras carga. */
+// Últimos datos leídos: al volver a una pantalla se pinta completa desde el primer cuadro
+// (antes salía vacía un instante y luego "aparecía" todo, mientras IndexedDB respondía).
+let ultimosDatos: DatosNucleo | undefined
+const resumenes = new WeakMap<DatosNucleo, Resumen>()
+
+/** Todos los datos vivos (sin borrados). `undefined` solo la primera vez, mientras carga. */
 export function useDatos(): DatosNucleo | undefined {
   return useLiveQuery(async () => {
     const [movimientos, metas, deudas, config] = await Promise.all([
@@ -32,18 +37,27 @@ export function useDatos(): DatosNucleo | undefined {
       db.deudas.toArray(),
       leerConfig(),
     ])
-    return {
+    ultimosDatos = {
       movimientos: movimientos.filter(vivo),
       metas: metas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
       deudas: deudas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
       config,
     }
-  })
+    return ultimosDatos
+  }, [], ultimosDatos)
 }
 
 export function useResumen(): Resumen | undefined {
   const datos = useDatos()
-  return useMemo(() => (datos ? calcularResumen(datos) : undefined), [datos])
+  return useMemo(() => {
+    if (!datos) return undefined
+    let r = resumenes.get(datos)
+    if (!r) {
+      r = calcularResumen(datos)
+      resumenes.set(datos, r)
+    }
+    return r
+  }, [datos])
 }
 
 // ── Config ─────────────────────────────────────────

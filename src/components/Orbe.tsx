@@ -19,6 +19,7 @@ export function Orbe({ id, posicion, tam, etiqueta, retraso, progreso, onClick, 
     'data-orb': id,
     'data-tam': tam,
     'data-progreso': progreso,
+    'data-retraso': retraso, // el anillo espera lo mismo que el bloque para aparecer junto con él
     className: `orbe orbe--${tam} ${onClick ? 'orbe--clic' : ''}`,
     initial: { opacity: 0, scale: 0.6 },
     animate: { opacity: 1, scale: 1 },
