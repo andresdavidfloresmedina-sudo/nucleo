@@ -129,7 +129,7 @@ export function Config({ onVolver }: { onVolver: () => void }) {
   const r = useResumen()
 
   return (
-    <motion.section className="pagina" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35 }}>
+    <motion.section className="pagina" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
       <header className="pagina__cabeza pagina__cabeza--con-volver">
         <BotonVolver onClick={onVolver} />
         <h2>Config</h2>

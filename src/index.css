@@ -160,6 +160,28 @@ button {
   height: 38px;
 }
 
+/* ── Capa del Dashboard ───────────────────────── */
+/* Siempre montada (no se rearma al volver de otra pantalla); fija entre el encabezado y la barra.
+   --alto-encabezado lo mide Encabezado.tsx. */
+.capa-dash {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--alto-encabezado, 78px);
+  bottom: 96px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: grid;
+  place-items: center;
+  z-index: 0;
+  pointer-events: none;
+}
+.capa-dash.es-activa {
+  z-index: 1;
+  pointer-events: auto;
+}
+
 /* ── Dashboard: cinco orbes en X ──────────────── */
 /* --u = unidad que escala todo; en celular sale del ancho, en PC del alto disponible. */
 /* Celular: el centro del Total y el de cada bloque chico quedan a ≥ 56u (radio exterior del anillo

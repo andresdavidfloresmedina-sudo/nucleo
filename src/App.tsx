@@ -55,8 +55,9 @@ function Nucleo() {
     if (pantalla !== 'dashboard' && !history.state?.nucleo) history.pushState({ nucleo: true }, '')
   }, [pantalla])
 
+  // El Dashboard no entra aquí: vive siempre montado en su propia capa (ver Dashboard.tsx).
   const contenido = {
-    dashboard: <Dashboard key="dashboard" />,
+    dashboard: null,
     movimientos: <Movimientos key="movimientos" />,
     config: <Config key="config" onVolver={volver} />,
     notas: <Notas key="notas" onVolver={volver} />,
@@ -69,6 +70,8 @@ function Nucleo() {
     <>
       <div className={`fondo ${pantalla === 'movimientos' ? 'fondo--morado' : ''}`} aria-hidden="true" />
       <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} activo={pantalla === 'dashboard'} />
+
+      <Dashboard activo={pantalla === 'dashboard'} />
 
       <div className="app">
         <Encabezado actual={pantalla} onIr={irDesdeEncabezado} />

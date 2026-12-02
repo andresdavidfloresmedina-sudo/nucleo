@@ -26,7 +26,7 @@ Si algo de este documento contradice al código, manda el código.
 - `src/data/` — capa de datos. `db.ts` (Dexie, `crearBase()`; v2 añadió `notas` y `updatedAt` en `ajustes`), `index.ts` (hooks `useDatos`/`useResumen`/`useCeldas` y TODAS las escrituras), `calculos.ts`, `prueba.ts` (datos inventados; **solo se cargan en `npm run dev`**, la versión publicada arranca vacía).
 - `src/sync/` — `motor.ts` (no sabe de Firebase: sube lo que cambió desde la última marca, baja con listeners, gana `updatedAt` mayor, evita ecos), `firebase.ts` (se carga con import dinámico solo si hay config), `index.ts` (sesión como store), `config.ts` (**null = sin sync**).
 - `src/pantallas/` — Dashboard, Movimientos, Config, Notas. `src/components/CampoEsferas.tsx` = un solo canvas que dibuja los anillos alrededor de cada `[data-orb]`.
-- Navegación: estado en `App.tsx` + `history` para que el botón "atrás" de Android regrese al Dashboard.
+- Navegación: estado en `App.tsx` + `history` para que el botón "atrás" de Android regrese al Dashboard. **El Dashboard nunca se desmonta** (idea de Andrés): vive en `.capa-dash` (fija, debajo del encabezado; `--alto-encabezado` lo mide `Encabezado.tsx`) y solo se oculta (`activo`, `inert`); las demás pantallas van en `AnimatePresence`. Así sus anillos no se rearman y al volver aparecen junto con el texto.
 
 **Ajustes pedidos por Andrés tras probar (2026-12-01):**
 - Config y Notas son "capas": **← Volver**, volver a tocar su bolita o el "atrás" del celular regresan a la pantalla desde la que se abrieron (`anterior` en `App.tsx`). La app siempre abre en Dashboard.

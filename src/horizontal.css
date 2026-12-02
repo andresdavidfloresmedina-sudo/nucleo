@@ -82,6 +82,15 @@
     height: calc(var(--u) * 94);
   }
 
+  .capa-dash {
+    top: max(12px, env(safe-area-inset-top));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: var(--reserva-izq);
+    right: var(--reserva-der);
+    max-width: none;
+    padding: 0;
+  }
+
   /* Botón + de Movimientos: abajo a la derecha, junto al riel */
   .fab {
     right: calc(var(--reserva-der) + 6px);

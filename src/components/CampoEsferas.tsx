@@ -39,7 +39,7 @@ const ALCANCE_PUNTERO = 110
 const ATRACCION = 1.4
 const ALCANCE_ONDA = 260
 const FUERZA_ONDA = 16
-const APARECER = 0.55 // s que tarda un anillo en encenderse (después de su retraso)
+const APARECER = 0.35 // s que tarda un anillo en encenderse (después de su retraso), al ritmo de su bloque
 const DESVANECER = 0.3 // s que tardan en apagarse todos al salir del Dashboard (igual que la salida de la pantalla)
 
 interface Particula {
@@ -78,7 +78,8 @@ interface Polvo {
 const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
 const suavizar = (x: number) => x * x * (3 - 2 * x)
 
-function generarParticulas(R: number, capas: number, cx: number, cy: number, desdeCentro: boolean): Particula[] {
+/** @param escala  0.6 = nacen al 60 % del radio y crecen con su bloque (que entra de 0.6 a 1); 1 = ya en su lugar. */
+function generarParticulas(R: number, capas: number, cx: number, cy: number, escala: number): Particula[] {
   const lista: Particula[] = []
   const base = tamBase(R)
   for (let c = 0; c < capas; c++) {
@@ -88,8 +89,8 @@ function generarParticulas(R: number, capas: number, cx: number, cy: number, des
     const n = Math.max(12, Math.floor((2 * Math.PI * r) / (s * 2 * capa.espacio)))
     for (let k = 0; k < n; k++) {
       const ang = (k / n) * Math.PI * 2 + Math.random() * ((Math.PI * 2) / n) * 0.5
-      const x = desdeCentro ? cx + (Math.random() - 0.5) * 8 : cx + Math.cos(ang) * r
-      const y = desdeCentro ? cy + (Math.random() - 0.5) * 8 : cy + Math.sin(ang) * r
+      const x = cx + Math.cos(ang) * r * escala
+      const y = cy + Math.sin(ang) * r * escala
       lista.push({ capa: c, ang, jitter: (Math.random() - 0.5) * s * 1.6, fase: Math.random() * 6.283, x, y, vx: 0, vy: 0, brillo: 0 })
     }
   }
@@ -261,6 +262,8 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
           anillo = { R, hover: 0, nacido: ahora, retraso: Number(el.dataset.retraso) || 0, arrancado: false, semilla: semillas++ * 1.7, particulas: [] }
           anillos.set(el, anillo)
         }
+        // Dashboard oculto: los anillos se quedan como están (sin física ni dibujo) hasta volver.
+        if (visible === 0) return
         // Espera el mismo retraso que su bloque; así el anillo nace a la vez que el texto.
         const edad = (ahora - anillo.nacido) / 1000 - (quieto ? 0 : anillo.retraso)
         if (edad < 0) return
@@ -276,10 +279,10 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
         if (!anillo.arrancado) {
           anillo.arrancado = true
           anillo.R = R
-          anillo.particulas = generarParticulas(R, capas, cx, cy, !quieto)
+          anillo.particulas = generarParticulas(R, capas, cx, cy, quieto ? 1 : 0.6)
         } else if (Math.abs(R - anillo.R) / anillo.R > 0.15) {
           anillo.R = R
-          anillo.particulas = generarParticulas(R, capas, cx, cy, false)
+          anillo.particulas = generarParticulas(R, capas, cx, cy, 1)
         }
 
         const dentro = Math.hypot(puntero.x - cx, puntero.y - cy) < R

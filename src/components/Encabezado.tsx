@@ -1,13 +1,26 @@
 import { motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
 import { saludo } from '../lib/formato'
 import type { Pantalla } from './BarraInferior'
 import { IconoConfig, IconoNotas } from './Iconos'
 
 export function Encabezado({ actual, onIr }: { actual: Pantalla; onIr: (p: Pantalla) => void }) {
   const ir = onIr
+  const ref = useRef<HTMLElement>(null)
+
+  // La capa del Dashboard empieza justo debajo del encabezado: le pasamos su alto real.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const medir = () => document.documentElement.style.setProperty('--alto-encabezado', `${el.offsetHeight}px`)
+    medir()
+    const obs = new ResizeObserver(medir)
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
 
   return (
-    <header className="encabezado">
+    <header className="encabezado" ref={ref}>
       <motion.button
         type="button"
         className="encabezado__marca"

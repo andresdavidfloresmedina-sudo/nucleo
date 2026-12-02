@@ -102,7 +102,7 @@ export function Movimientos() {
   }, [datos])
 
   return (
-    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35 }}>
+    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
       <header className="movs__cabeza">
         <h2>Movimientos</h2>
         {datos && <span>{datos.movimientos.length} en total</span>}
