@@ -38,6 +38,26 @@ export function deOklab([L, A, B]: Lab): RGB {
   ]
 }
 
+/**
+ * Color a la fracción t, mezclado en OKLCH dando la vuelta corta por el círculo de color.
+ * Morado → amarillo pasa por rosa y naranja (siempre vivo), en vez de cruzar por grises/beige
+ * como pasa al ir "en línea recta" (RGB u OKLab).
+ */
+export function mezclarOklch(a: RGB, b: RGB, t: number): RGB {
+  const [La, Aa, Ba] = aOklab(a)
+  const [Lb, Ab, Bb] = aOklab(b)
+  const Ca = Math.hypot(Aa, Ba)
+  const Cb = Math.hypot(Ab, Bb)
+  const ha = Math.atan2(Ba, Aa)
+  let dh = Math.atan2(Bb, Ab) - ha
+  if (dh > Math.PI) dh -= 2 * Math.PI
+  if (dh < -Math.PI) dh += 2 * Math.PI
+  const L = La + (Lb - La) * t
+  const C = Ca + (Cb - Ca) * t
+  const h = ha + dh * t
+  return deOklab([L, C * Math.cos(h), C * Math.sin(h)])
+}
+
 /** Color a la fracción t (0 = a, 1 = b), mezclado en OKLab. */
 export function mezclarOklab(a: RGB, b: RGB, t: number): RGB {
   const la = aOklab(a)

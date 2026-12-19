@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
 import { saludo } from '../lib/formato'
 import type { Pantalla } from './BarraInferior'
-import { IconoConfig, IconoNotas } from './Iconos'
+import { IconoConfig, IconoNotas, IconoResumen } from './Iconos'
 
 export function Encabezado({ actual, onIr }: { actual: Pantalla; onIr: (p: Pantalla) => void }) {
   const ir = onIr
@@ -36,6 +36,17 @@ export function Encabezado({ actual, onIr }: { actual: Pantalla; onIr: (p: Panta
         </span>
       </motion.button>
       <div className="burbujas">
+        <motion.button
+          type="button"
+          className={`burbuja ${actual === 'resumen' ? 'es-activa' : ''}`}
+          onClick={() => ir('resumen')}
+          aria-label="Resumen del mes"
+          aria-current={actual === 'resumen' ? 'page' : undefined}
+          whileHover={{ scale: 1.12, rotate: 6 }}
+          whileTap={{ scale: 0.9 }}
+        >
+          <IconoResumen />
+        </motion.button>
         <motion.button
           type="button"
           className={`burbuja ${actual === 'notas' ? 'es-activa' : ''}`}

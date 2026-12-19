@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useAviso } from '../components/Aviso'
 import { BotonVolver } from '../components/BotonVolver'
-import { ResumenMes } from '../components/ResumenMes'
 import { cambiarTamanoNotas, guardarCeldas, useCeldas, useDatos } from '../data'
 import { evaluarHoja, letraColumna, mostrarResultado, nombreCelda, separarRef } from '../lib/formulas'
 import { SALIDA } from '../lib/transiciones'
@@ -355,10 +354,6 @@ export function Notas({ onVolver }: { onVolver: () => void }) {
         </div>
       </header>
 
-      {/* Hoja a un lado y Resumen del mes al otro (en celular, el resumen va arriba, plegable). */}
-      <div className="notas__cuerpo">
-      <div className="notas__principal">
-
       {/* Operaciones con botones */}
       <div className="notas__ops" role="toolbar" aria-label="Operaciones">
         {OPERACIONES.map((o) => (
@@ -521,9 +516,6 @@ export function Notas({ onVolver }: { onVolver: () => void }) {
         <button type="button" className="boton boton--agregar" onClick={() => crecer(0, 1)} disabled={columnas >= MAX_COLUMNAS}>
           + 1 columna
         </button>
-      </div>
-      </div>
-      <ResumenMes />
       </div>
     </motion.section>
   )

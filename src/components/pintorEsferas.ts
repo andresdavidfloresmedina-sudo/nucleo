@@ -3,35 +3,36 @@
 //  · o, si el equipo no tiene WebGL, con canvas 2D y sprites (como antes; más lento).
 // Dibujar 1000 sprites uno por uno con canvas 2D era lo que tiraba los FPS en el celular.
 
-import { mezclarOklab, type RGB } from '../lib/color'
+import { mezclarOklch, type RGB } from '../lib/color'
 
 export type { RGB }
 
 /**
- * Reparto del degradado morado → amarillo para que en pantalla quede 50/50 (medido en píxeles con
- * color, ponderados por brillo). Sigue siendo un desvanecido continuo; solo cambia cuánto del
- * recorrido toca a cada lado:
- *  · PESO_AMARILLO: opacidad del extremo amarillo (el amarillo es mucho más luminoso).
- *  · SESGO: t^SESGO; < 1 corre el punto medio hacia el amarillo, > 1 hacia el morado.
+ * Qué tan "corto" es el desvanecido morado → amarillo (lo pidió Andrés: que a simple vista se vea
+ * mitad morado y mitad amarillo, con un desvanecido bonito en medio, sin zonas grises).
+ * La mitad del recorrido es morado y la otra mitad amarillo; la transición se concentra en medio
+ * (curva tanh simétrica) y pasa por rosa → naranja (mezcla OKLCH), siempre con color vivo.
+ * 1 = desvanecido parejo de punta a punta; más alto = transición más corta.
  */
-export const PESO_AMARILLO = 1
-export const SESGO = 0.8
+export const NITIDEZ = 5
 
 const TAM_PALETA = 64
 
 type Color4 = [number, number, number, number]
 
+/** Curva simétrica 0→1: plana en las puntas y la transición en medio. f(0.5) = 0.5. */
+const curva = (x: number) => 0.5 + (0.5 * Math.tanh(NITIDEZ * (x - 0.5))) / Math.tanh(NITIDEZ * 0.5)
+
 /**
- * Degradado a → b; el 4.º valor es el peso (opacidad relativa).
- * `equilibrar` (paleta morado-amarillo del Dashboard): mezcla OKLab + SESGO + PESO_AMARILLO → 50/50.
+ * Degradado a → b; el 4.º valor es el peso (opacidad relativa, 1).
+ * `equilibrar` (paleta morado-amarillo del Dashboard): mitad y mitad, desvanecido vivo en OKLCH.
  * Sin equilibrar (paleta morada de Movimientos): mezcla RGB directa, tal como siempre se vio.
  */
 export function paleta(a: RGB, b: RGB, equilibrar: boolean, pasos = TAM_PALETA): Color4[] {
   return Array.from({ length: pasos }, (_, i) => {
     const lineal = i / (pasos - 1)
     if (!equilibrar) return [...a.map((v, k) => Math.round(v + (b[k] - v) * lineal)), 1] as Color4
-    const t = lineal ** SESGO
-    return [...mezclarOklab(a, b, t), 1 + (PESO_AMARILLO - 1) * t] as Color4
+    return [...mezclarOklch(a, b, curva(lineal)), 1] as Color4
   })
 }
 

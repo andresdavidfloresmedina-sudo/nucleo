@@ -8,6 +8,7 @@ import { Config } from './pantallas/Config'
 import { Dashboard } from './pantallas/Dashboard'
 import { Movimientos } from './pantallas/Movimientos'
 import { Notas } from './pantallas/Notas'
+import { Resumen } from './pantallas/Resumen'
 
 export default function App() {
   return (
@@ -19,7 +20,7 @@ export default function App() {
   )
 }
 
-const esCapa = (p: Pantalla) => p === 'config' || p === 'notas'
+const esCapa = (p: Pantalla) => p === 'config' || p === 'notas' || p === 'resumen'
 
 function Nucleo() {
   // Siempre arranca en Dashboard (no se guarda).
@@ -61,6 +62,7 @@ function Nucleo() {
     movimientos: <Movimientos key="movimientos" />,
     config: <Config key="config" onVolver={volver} />,
     notas: <Notas key="notas" onVolver={volver} />,
+    resumen: <Resumen key="resumen" onVolver={volver} />,
   }[pantalla]
 
   // Tocar la bolita de la capa en la que ya estás = volver.
@@ -69,7 +71,7 @@ function Nucleo() {
   return (
     <>
       <div className={`fondo ${pantalla === 'movimientos' ? 'fondo--morado' : ''}`} aria-hidden="true" />
-      <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} activo={pantalla === 'dashboard'} />
+      <CampoEsferas modo={pantalla === 'movimientos' ? 'morado' : 'mixto'} reducido={reducido} />
 
       <Dashboard activo={pantalla === 'dashboard'} />
 

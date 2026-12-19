@@ -1,0 +1,332 @@
+/* ── Resumen del mes ─────────────────────────────
+   Celular primero: esfera con la cifra → frase → lista → reparto → datos.
+   En PC: esfera a la izquierda y la lista a la derecha. */
+.pagina--resumen {
+  max-width: 560px;
+}
+.resumen__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.resumen__titulo h2 {
+  margin: 0;
+}
+
+/* Selector de mes (apagado, como las bolitas de arriba) */
+.resumen__mes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--vidrio-borde);
+  background: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.18), var(--vidrio) 70%);
+}
+.resumen__flecha {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.resumen__flecha:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.resumen__mes-nombre {
+  min-width: 112px;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.resumen__mes-nombre small {
+  font-family: var(--cuerpo);
+  font-weight: 500;
+  color: var(--tenue);
+}
+
+.resumen__cuerpo {
+  display: grid;
+  gap: 22px;
+}
+
+/* ── Esfera con la cifra ── */
+.resumen__heroe {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding-top: 26px;
+}
+.resumen__orbe {
+  width: min(64vw, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 14%;
+  background: radial-gradient(circle closest-side, rgba(56, 30, 102, 0.5), rgba(20, 12, 40, 0.25) 60%, rgba(8, 6, 16, 0) 100%);
+}
+.resumen__etiqueta {
+  font-family: var(--display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg in oklch, #c084fc 28%, var(--amarillo) 72%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* La cifra: grande y con el degradado (roja si te faltó). */
+.resumen__cifra .monto {
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 9vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  background: linear-gradient(100deg in oklch, #e9d5ff 0%, #c084fc 30%, var(--amarillo) 75%, #fde68a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(192, 132, 252, 0.35));
+}
+.resumen__cifra .monto__peso {
+  color: inherit;
+}
+.resumen__cifra.es-negativo .monto {
+  background: none;
+  color: var(--rojo);
+  -webkit-text-fill-color: var(--rojo);
+  filter: drop-shadow(0 0 16px rgba(251, 113, 133, 0.35));
+}
+.resumen__pie {
+  font-size: 0.85rem;
+  color: var(--tenue);
+}
+.resumen__frase {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--tenue);
+}
+.resumen__frase strong {
+  color: var(--texto);
+}
+.resumen__frase .resumen__frase-final {
+  color: var(--amarillo);
+}
+
+/* ── La lista ── */
+.resumen__detalle {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.resumen__lista {
+  list-style: none;
+  margin: 0;
+  padding: 8px 6px;
+  border-radius: 24px;
+  border: 1px solid var(--vidrio-borde);
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(168, 85, 247, 0.14), transparent 60%),
+    radial-gradient(120% 70% at 100% 100%, rgba(250, 204, 21, 0.08), transparent 60%),
+    rgba(255, 255, 255, 0.03);
+}
+.resumen__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 12px 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.resumen__icono {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: var(--color-fila);
+  background: color-mix(in srgb, var(--color-fila) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-fila) 40%, transparent);
+}
+.resumen__texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.resumen__nombre {
+  font-weight: 600;
+}
+.resumen__vs {
+  font-size: 0.74rem;
+  color: var(--tenue-2);
+}
+.resumen__vs.es-bueno {
+  color: var(--amarillo);
+}
+.resumen__vs.es-malo {
+  color: var(--rojo);
+}
+.resumen__monto {
+  font-weight: 600;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.resumen__monto.es-entrada {
+  color: var(--amarillo);
+}
+.resumen__barrita {
+  grid-column: 2 / -1;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.resumen__barrita span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transform-origin: left;
+  background: var(--color-fila);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-fila) 60%, transparent);
+}
+
+/* El resultado: la cifra que resalta */
+.resumen__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 4px 4px;
+  padding: 16px 16px;
+  border-radius: 18px;
+  background: linear-gradient(120deg in oklch, rgba(124, 58, 237, 0.28) 20%, rgba(250, 204, 21, 0.16) 80%);
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.3);
+}
+.resumen__total span {
+  font-weight: 600;
+}
+.resumen__total strong {
+  font-family: var(--display);
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg in oklch, #c084fc 20%, var(--amarillo) 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.resumen__total.es-negativo {
+  background: rgba(251, 113, 133, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.35);
+}
+.resumen__total.es-negativo strong {
+  background: none;
+  color: var(--rojo);
+}
+
+/* ── Reparto ── */
+.resumen__reparto {
+  display: grid;
+  gap: 10px;
+  padding: 0 4px;
+}
+.resumen__reparto h3 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+.resumen__pila {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+.resumen__pila span {
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 99px;
+}
+.resumen__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--tenue);
+}
+.resumen__leyenda li::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* ── Datos chicos ── */
+.resumen__datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.resumen__datos div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(255, 255, 255, 0.03);
+}
+.resumen__datos span {
+  font-size: 0.74rem;
+  color: var(--tenue);
+}
+.resumen__datos strong {
+  font-family: var(--display);
+  font-size: 1.15rem;
+}
+
+/* ── PC: esfera a la izquierda, detalle a la derecha ── */
+@media (min-width: 900px) {
+  .pagina--resumen {
+    max-width: 980px;
+  }
+  .resumen__cuerpo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 40px;
+  }
+  .resumen__heroe {
+    position: sticky;
+    top: 24px;
+    padding-top: 40px;
+  }
+  .resumen__orbe {
+    width: 300px;
+  }
+  .resumen__cifra .monto {
+    font-size: 2.8rem;
+  }
+}

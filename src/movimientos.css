@@ -167,7 +167,7 @@
   font-weight: 300;
   line-height: 1;
   color: #140b24;
-  background: linear-gradient(135deg, #c084fc, var(--amarillo));
+  background: linear-gradient(135deg in oklch, #c084fc, var(--amarillo));
   box-shadow: 0 10px 30px rgba(168, 85, 247, 0.5), 0 0 0 6px rgba(168, 85, 247, 0.12);
   cursor: pointer;
 }
@@ -422,22 +422,25 @@
   display: flex;
   gap: 10px;
 }
-/* Mismo estilo que el ➕ (degradado lila → amarillo, ícono oscuro), en chico. */
+/* Apagado: mismo estilo que las bolitas de Notas y Ajustes (encendidos solo las pestañas y el ➕). */
 .boton-redondo {
   position: relative;
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
-  border: 0;
   border-radius: 50%;
-  color: #140b24;
-  background: linear-gradient(135deg, #c084fc, var(--amarillo));
-  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.4), 0 0 0 4px rgba(168, 85, 247, 0.1);
+  color: var(--texto);
+  border: 1px solid var(--vidrio-borde);
+  background: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.25), var(--vidrio) 70%);
+  backdrop-filter: blur(10px);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
   cursor: pointer;
 }
 .boton-redondo.es-activo {
-  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.55), 0 0 0 3px var(--amarillo);
+  border-color: rgba(250, 204, 21, 0.6);
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.5), inset 0 0 12px rgba(250, 204, 21, 0.25);
+  color: var(--amarillo);
 }
 .boton-redondo__numero {
   position: absolute;
@@ -561,9 +564,9 @@
   border-color: rgba(192, 132, 252, 0.6);
 }
 .filtro-chip.es-activo {
-  border-color: transparent;
-  background: linear-gradient(135deg, #c084fc, var(--amarillo));
-  color: #140b24;
+  border-color: rgba(250, 204, 21, 0.6);
+  background: rgba(168, 85, 247, 0.22);
+  color: var(--amarillo);
   font-weight: 600;
 }
 .filtro-chip__punto {
@@ -573,7 +576,7 @@
   background: var(--color-chip);
 }
 .filtro-chip.es-activo .filtro-chip__punto {
-  box-shadow: 0 0 0 2px #140b24;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.5);
 }
 .movs__dia-resumen {
   display: flex;

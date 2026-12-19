@@ -10,6 +10,7 @@ import './index.css'
 import './movimientos.css'
 import './paginas.css'
 import './notas.css'
+import './resumen.css'
 import './horizontal.css'
 
 // Service worker: guarda la app para que abra sin internet y se actualice sola.

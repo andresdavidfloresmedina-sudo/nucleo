@@ -10,7 +10,7 @@
 //  · la aparición/desaparición de los anillos la lleva este mismo reloj, sin leer estilos del DOM
 //    (Framer Motion anima la opacidad en el navegador y el DOM no la ve a medio camino)
 import { useEffect, useRef } from 'react'
-import { RETRASO_DASHBOARD } from '../lib/transiciones'
+import { RETRASO_DASHBOARD, SALIDA } from '../lib/transiciones'
 import { crearPintor, type Pintor, type RGB } from './pintorEsferas'
 
 export type ModoEsferas = 'mixto' | 'morado'
@@ -41,7 +41,7 @@ const ATRACCION = 1.4
 const ALCANCE_ONDA = 260
 const FUERZA_ONDA = 16
 const APARECER = 0.35 // s que tarda un anillo en encenderse (después de su retraso), al ritmo de su bloque
-const DESVANECER = 0.3 // s que tardan en apagarse todos al salir del Dashboard (igual que la salida de la pantalla)
+const DESVANECER = 0.3 // s que tarda un anillo en encenderse/apagarse cuando su bloque se muestra/oculta (como el fade del Dashboard)
 
 interface Particula {
   capa: number
@@ -63,6 +63,12 @@ interface Anillo {
   arrancado: boolean
   semilla: number
   particulas: Particula[]
+  /** Encendido 0..1 (lineal; se dibuja con curva). Lo lleva cada anillo según si su bloque se ve. */
+  vis: number
+  /** A dónde va `vis`: 1 si su bloque se ve, 0 si está oculto (`inert`) o saliéndose (`data-saliendo`). */
+  objetivo: number
+  /** Al volver a verse espera hasta este momento (lo mismo que su texto) antes de encenderse. */
+  espera: number
 }
 
 interface Polvo {
@@ -112,19 +118,18 @@ function crearPolvo(ancho: number, alto: number): Polvo {
 }
 
 /**
- * @param activo  true mientras se ve el Dashboard: al pasar a false los anillos se apagan junto con la pantalla.
+ * Cada anillo se enciende o se apaga solo según su bloque: oculto con `inert` (el Dashboard cuando
+ * estás en otra pantalla) o saliéndose (`data-saliendo`, p. ej. el Resumen al irte) → se apaga.
  */
-export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; reducido: boolean; activo: boolean }) {
+export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: boolean }) {
   const lienzoRef = useRef<HTMLCanvasElement>(null)
   const modoRef = useRef(modo)
   const reducidoRef = useRef(reducido)
-  const activoRef = useRef(activo)
 
   useEffect(() => {
     modoRef.current = modo
     reducidoRef.current = reducido
-    activoRef.current = activo
-  }, [modo, reducido, activo])
+  }, [modo, reducido])
 
   useEffect(() => {
     const lienzo = lienzoRef.current
@@ -142,9 +147,6 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
     let ultimo = performance.now()
     let raf = 0
     let semillas = 0
-    let visible = activoRef.current ? 1 : 0 // encendido global de los anillos (lineal; se dibuja con curva)
-    let metaAnterior = visible
-    let esperaHasta = 0
 
     const redimensionar = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -218,17 +220,6 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
       incl.x += (incl.ox - incl.x) * suave(0.06)
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
-      const meta = activoRef.current ? 1 : 0
-      // Al volver al Dashboard espera lo mismo que su texto (RETRASO_DASHBOARD) antes de encenderse.
-      if (meta === 1 && metaAnterior === 0) esperaHasta = ahora + RETRASO_DASHBOARD * 1000
-      metaAnterior = meta
-      if (quieto) visible = meta
-      else if (visible < meta && ahora >= esperaHasta) visible = Math.min(meta, visible + dt / DESVANECER)
-      else if (visible > meta) visible = Math.max(meta, visible - dt / DESVANECER)
-      // Misma curva que el fade del texto (easeOut ≈ 1 − (1 − p)²), de subida y de bajada:
-      // al subir p = visible; al bajar p = 1 − visible y la opacidad es 1 − easeOut(p) = visible².
-      const encendido = meta === 1 ? 1 - (1 - visible) ** 2 : visible ** 2
-
       // Solo la paleta morado-amarillo se equilibra a 50/50; la morada de Movimientos queda igual.
       lapiz.empezar(colA, colB, modoRef.current === 'mixto')
 
@@ -267,13 +258,25 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
         if (R < 2) return
         vistos.add(el)
 
+        // ¿Se ve su bloque? Oculto (inert) o saliéndose (data-saliendo) → el anillo se apaga.
+        const saliendo = !!el.closest('[data-saliendo]')
+        const meta = saliendo || el.closest('[inert]') ? 0 : 1
+
         let anillo = anillos.get(el)
         if (!anillo) {
-          anillo = { R, hover: 0, nacido: ahora, retraso: Number(el.dataset.retraso) || 0, arrancado: false, semilla: semillas++ * 1.7, particulas: [] }
+          anillo = { R, hover: 0, nacido: ahora, retraso: Number(el.dataset.retraso) || 0, arrancado: false, semilla: semillas++ * 1.7, particulas: [], vis: meta, objetivo: meta, espera: 0 }
           anillos.set(el, anillo)
         }
-        // Dashboard oculto: los anillos se quedan como están (sin física ni dibujo) hasta volver.
-        if (visible === 0) return
+        // Al volver a verse (p. ej. regresar al Dashboard) espera lo mismo que su texto antes de encenderse.
+        if (meta === 1 && anillo.objetivo === 0) anillo.espera = ahora + RETRASO_DASHBOARD * 1000
+        anillo.objetivo = meta
+        if (quieto) anillo.vis = meta
+        else if (anillo.vis < meta && ahora >= anillo.espera) anillo.vis = Math.min(1, anillo.vis + dt / DESVANECER)
+        else if (anillo.vis > meta) anillo.vis = Math.max(0, anillo.vis - dt / (saliendo ? SALIDA : DESVANECER))
+        // Oculto: se queda como está (sin física ni dibujo) hasta volver.
+        if (anillo.vis === 0) return
+        // Misma curva que el fade del texto (easeOut ≈ 1 − (1 − p)²), de subida y de bajada.
+        const encendido = meta === 1 ? 1 - (1 - anillo.vis) ** 2 : anillo.vis ** 2
         // Espera el mismo retraso que su bloque; así el anillo nace a la vez que el texto.
         const edad = (ahora - anillo.nacido) / 1000 - (quieto ? 0 : anillo.retraso)
         if (edad < 0) return

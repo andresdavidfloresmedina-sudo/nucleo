@@ -48,3 +48,12 @@ export const IconoLupa = () => (
     <path d="m20 20-4.2-4.2" />
   </svg>
 )
+
+export const IconoResumen = () => (
+  <svg {...props}>
+    <path d="M4 20h16" />
+    <rect x="5.5" y="11" width="3.2" height="6.5" rx="1" />
+    <rect x="10.4" y="6.5" width="3.2" height="11" rx="1" />
+    <rect x="15.3" y="9" width="3.2" height="8.5" rx="1" />
+  </svg>
+)
