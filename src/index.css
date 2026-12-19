@@ -181,6 +181,9 @@ button {
 .capa-dash.es-activa {
   z-index: 1;
   pointer-events: auto;
+  /* Deslizar el dedo sobre el Dashboard mueve las esferas (como el mouse en la PC):
+     sin esto Chrome se queda el gesto (scroll / "atrás") y cancela el puntero. La capa no hace scroll. */
+  touch-action: none;
 }
 
 /* ── Dashboard: cinco orbes en X ──────────────── */
