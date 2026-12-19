@@ -35,3 +35,16 @@ export const IconoCerrar = () => (
     <path d="M6 6l12 12M18 6L6 18" />
   </svg>
 )
+
+export const IconoFiltro = () => (
+  <svg {...props} strokeWidth={2.2}>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </svg>
+)
+
+export const IconoLupa = () => (
+  <svg {...props} strokeWidth={2.2}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </svg>
+)

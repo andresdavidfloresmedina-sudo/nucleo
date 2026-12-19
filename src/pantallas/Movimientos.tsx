@@ -3,12 +3,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormMovimiento } from '../components/FormMovimiento'
 import { Hoja } from '../components/Hoja'
+import { HojaFiltros } from '../components/HojaFiltros'
+import { IconoFiltro, IconoLupa } from '../components/Iconos'
 import { useDatos, type DatosNucleo, type Movimiento } from '../data'
-import { Calendario } from '../components/Calendario'
 import { ESTILO_TIPO } from '../lib/estiloTipos'
-import { etiquetaDia, hoyISO } from '../lib/fechas'
+import { etiquetaDia, fechaCorta, hoyISO } from '../lib/fechas'
+import { contarActivos, filtrar, SIN_FILTROS, totales, type Filtros } from '../lib/filtros'
 import { formatMonto } from '../lib/formato'
 import { SALIDA } from '../lib/transiciones'
+
+const NOMBRE_PERIODO = { hoy: 'Hoy', semana: 'Esta semana', mes: 'Este mes' } as const
+
+/** Chips de lo que está filtrado, cada uno con lo que hay que quitar al tocarlo. */
+function chipsActivos(f: Filtros, datos: DatosNucleo): { clave: string; texto: string; sin: Filtros }[] {
+  const chips: { clave: string; texto: string; sin: Filtros }[] = []
+  if (f.periodo === 'dia' && f.dia) chips.push({ clave: 'dia', texto: fechaCorta(f.dia), sin: { ...f, periodo: 'todo', dia: null } })
+  else if (f.periodo !== 'todo' && f.periodo !== 'dia') chips.push({ clave: 'periodo', texto: NOMBRE_PERIODO[f.periodo], sin: { ...f, periodo: 'todo' } })
+  for (const t of f.tipos) chips.push({ clave: `t-${t}`, texto: t, sin: { ...f, tipos: f.tipos.filter((x) => x !== t) } })
+  for (const m of f.metodos) chips.push({ clave: `m-${m}`, texto: m, sin: { ...f, metodos: f.metodos.filter((x) => x !== m) } })
+  for (const id of f.metas) chips.push({ clave: `meta-${id}`, texto: datos.metas.find((x) => x.id === id)?.nombre ?? 'Meta', sin: { ...f, metas: f.metas.filter((x) => x !== id) } })
+  for (const id of f.deudas) chips.push({ clave: `deuda-${id}`, texto: datos.deudas.find((x) => x.id === id)?.nombre ?? 'Deuda', sin: { ...f, deudas: f.deudas.filter((x) => x !== id) } })
+  return chips
+}
 
 const CLAVE_SCROLL = 'nucleo:scroll-movimientos'
 
@@ -97,22 +113,34 @@ export function Movimientos() {
   }
   const cerrar = useCallback(() => setAbierta(false), [])
   const presente = useIsPresent()
-  // Filtro por día: null = todos. Solo vive mientras estás en esta pantalla.
-  const [filtro, setFiltro] = useState<string | null>(null)
-  const [calendarioAbierto, setCalendarioAbierto] = useState(false)
-  useMemoriaScroll(!!datos, filtro !== null)
+  // Filtros y búsqueda: solo viven mientras estás en esta pantalla (no se guardan).
+  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS)
+  const [busqueda, setBusqueda] = useState('')
+  const [lupaAbierta, setLupaAbierta] = useState(false)
+  const [hojaFiltros, setHojaFiltros] = useState(false)
+  const nActivos = contarActivos(filtros)
+  const filtrando = nActivos > 0 || busqueda.trim() !== ''
+  useMemoriaScroll(!!datos, filtrando)
 
-  const elegirDia = (iso: string | null) => {
-    setFiltro(iso)
+  const cambiarFiltros = (f: Filtros) => {
+    setFiltros(f)
     window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  const cerrarLupa = () => {
+    setBusqueda('')
+    setLupaAbierta(false)
   }
 
   const diasConMovs = useMemo(() => new Set(datos?.movimientos.map((m) => m.fecha)), [datos])
 
+  const visibles = useMemo(
+    () => (datos ? filtrar(datos.movimientos, filtros, busqueda, hoyISO(), (m) => titulo(m, datos)) : []),
+    [datos, filtros, busqueda],
+  )
+
   const dias = useMemo(() => {
     if (!datos) return []
-    const lista = filtro ? datos.movimientos.filter((m) => m.fecha === filtro) : datos.movimientos
-    const orden = [...lista].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.createdAt - a.createdAt)
+    const orden = [...visibles].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.createdAt - a.createdAt)
     const grupos: { fecha: string; movs: Movimiento[] }[] = []
     for (const m of orden) {
       const ultimo = grupos[grupos.length - 1]
@@ -120,68 +148,104 @@ export function Movimientos() {
       else grupos.push({ fecha: m.fecha, movs: [m] })
     }
     return grupos
-  }, [datos, filtro])
+  }, [datos, visibles])
 
-  // Totales del día filtrado: lo que entró y lo que salió (gastos, ahorros y abonos).
-  const delDia = useMemo(() => {
-    if (!filtro) return null
-    const movs = dias.flatMap((d) => d.movs)
-    const entro = movs.filter((m) => m.tipo === 'Ingreso').reduce((s, m) => s + m.monto, 0)
-    return { n: movs.length, entro, salio: movs.reduce((s, m) => s + m.monto, 0) - entro }
-  }, [dias, filtro])
+  // Lo que entró y lo que salió (gastos, ahorros y abonos) de lo filtrado.
+  const resumen = useMemo(() => (filtrando ? totales(visibles) : null), [filtrando, visibles])
+  const chips = datos ? chipsActivos(filtros, datos) : []
 
   return (
     <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: SALIDA } }} transition={{ duration: 0.35 }}>
       <header className="movs__cabeza">
-        <h2>Movimientos</h2>
-        {datos && <span>{datos.movimientos.length} en total</span>}
+        <div>
+          <h2>Movimientos</h2>
+          {datos && <span className="movs__total">{datos.movimientos.length} en total</span>}
+        </div>
+        {datos && datos.movimientos.length > 0 && (
+          <div className="movs__acciones">
+            <motion.button
+              type="button"
+              className={`boton-redondo ${lupaAbierta ? 'es-activo' : ''}`}
+              aria-label={lupaAbierta ? 'Cerrar búsqueda' : 'Buscar por descripción'}
+              aria-pressed={lupaAbierta}
+              onClick={() => (lupaAbierta ? cerrarLupa() : setLupaAbierta(true))}
+              whileTap={{ scale: 0.9 }}
+            >
+              <IconoLupa />
+            </motion.button>
+            <motion.button type="button" className="boton-redondo" aria-label={`Filtrar${nActivos ? ` (${nActivos} activos)` : ''}`} onClick={() => setHojaFiltros(true)} whileTap={{ scale: 0.9 }}>
+              <IconoFiltro />
+              {nActivos > 0 && <span className="boton-redondo__numero">{nActivos}</span>}
+            </motion.button>
+          </div>
+        )}
       </header>
 
-      {datos && datos.movimientos.length > 0 && (
-        <div className="movs__filtro">
-          <Calendario
-            etiqueta="Filtrar por día"
-            valor={filtro ?? hoyISO()}
-            texto={filtro ? undefined : 'Todos los días'}
-            abierto={calendarioAbierto}
-            onAbrir={setCalendarioAbierto}
-            onElegir={elegirDia}
-            marcados={diasConMovs}
-          />
-          {filtro && (
-            <button type="button" className="movs__quitar-filtro" onClick={() => elegirDia(null)}>
-              ✕ Ver todos
+      <AnimatePresence initial={false}>
+        {lupaAbierta && (
+          <motion.div key="lupa" className="movs__busqueda" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+            <label className="busqueda">
+              <IconoLupa />
+              <input
+                autoFocus
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && cerrarLupa()}
+                placeholder="Buscar por descripción…"
+                aria-label="Buscar por descripción"
+                enterKeyHint="search"
+              />
+              {busqueda && (
+                <button type="button" className="busqueda__borrar" aria-label="Borrar búsqueda" onClick={() => setBusqueda('')}>
+                  ✕
+                </button>
+              )}
+            </label>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {chips.length > 0 && (
+        <div className="movs__chips">
+          {chips.map((c) => (
+            <button key={c.clave} type="button" className="filtro-activo" onClick={() => cambiarFiltros(c.sin)} aria-label={`Quitar filtro ${c.texto}`}>
+              {c.texto} <span aria-hidden="true">✕</span>
+            </button>
+          ))}
+          {chips.length > 1 && (
+            <button type="button" className="filtro-activo filtro-activo--todo" onClick={() => cambiarFiltros(SIN_FILTROS)}>
+              Quitar todo
             </button>
           )}
         </div>
       )}
 
-      {delDia && (
+      {resumen && (
         <p className="movs__dia-resumen">
           <span>
-            {delDia.n} {delDia.n === 1 ? 'movimiento' : 'movimientos'}
+            {resumen.n} {resumen.n === 1 ? 'movimiento' : 'movimientos'}
           </span>
-          {delDia.entro > 0 && (
+          {resumen.entro > 0 && (
             <span>
-              Entró <span className="entro">+{formatMonto(delDia.entro)}</span>
+              Entró <span className="entro">+{formatMonto(resumen.entro)}</span>
             </span>
           )}
-          {delDia.salio > 0 && (
+          {resumen.salio > 0 && (
             <span>
-              Salió <span className="salio">−{formatMonto(delDia.salio)}</span>
+              Salió <span className="salio">−{formatMonto(resumen.salio)}</span>
             </span>
           )}
         </p>
       )}
 
-      {datos && filtro && dias.length === 0 && (
+      {datos && filtrando && dias.length === 0 && (
         <div className="movs__vacio movs__vacio--dia">
-          <p>Ese día no hay movimientos.</p>
-          <p>Elige otro día (los que tienen un puntito sí tienen) o toca “Ver todos”.</p>
+          <p>No hay movimientos con eso.</p>
+          <p>Prueba con otra palabra o quita algún filtro.</p>
         </div>
       )}
 
-      {datos && !filtro && dias.length === 0 && (
+      {datos && datos.movimientos.length === 0 && (
         <div className="movs__vacio">
           <p>Aún no hay movimientos.</p>
           <p>Toca el botón + para agregar el primero.</p>
@@ -198,7 +262,7 @@ export function Movimientos() {
                   {movs.map((m) => {
                     const e = ESTILO_TIPO[m.tipo]
                     return (
-                      <motion.li key={m.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -40 }}>
+                      <motion.li key={m.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: -40, transition: { duration: SALIDA } }}>
                         <button type="button" className="mov" style={{ '--color-tipo': e.color } as React.CSSProperties} onClick={() => abrir(m)}>
                           <span className="mov__icono" aria-hidden="true">
                             {e.icono}
@@ -240,6 +304,18 @@ export function Movimientos() {
         +
       </motion.button>,
       document.body,
+      )}
+
+      {datos && (
+        <HojaFiltros
+          abierta={hojaFiltros}
+          onCerrar={() => setHojaFiltros(false)}
+          filtros={filtros}
+          onCambiar={cambiarFiltros}
+          datos={datos}
+          resultados={visibles.length}
+          diasConMovs={diasConMovs}
+        />
       )}
 
       {datos && (

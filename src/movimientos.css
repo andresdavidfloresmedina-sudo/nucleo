@@ -14,7 +14,8 @@
 }
 .movs__cabeza {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 12px;
   justify-content: space-between;
   margin: 8px 2px 18px;
 }
@@ -412,27 +413,167 @@
   background: #fff;
 }
 
-/* Filtro por día */
-.movs__filtro {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  margin: 0 2px 18px;
+/* ── Filtros y lupa ─────────────────────────── */
+.movs__total {
+  display: block;
+  margin-top: 4px;
 }
-.movs__filtro > .campo {
+.movs__acciones {
+  display: flex;
+  gap: 10px;
+}
+/* Mismo estilo que el ➕ (degradado lila → amarillo, ícono oscuro), en chico. */
+.boton-redondo {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #140b24;
+  background: linear-gradient(135deg, #c084fc, var(--amarillo));
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.4), 0 0 0 4px rgba(168, 85, 247, 0.1);
+  cursor: pointer;
+}
+.boton-redondo.es-activo {
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.55), 0 0 0 3px var(--amarillo);
+}
+.boton-redondo__numero {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #140b24;
+  border: 2px solid var(--amarillo);
+  color: var(--amarillo);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.movs__busqueda {
+  overflow: hidden;
+}
+.busqueda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 2px 14px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--tenue);
+}
+.busqueda:focus-within {
+  border-color: var(--amarillo);
+}
+.busqueda input {
   flex: 1;
   min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
 }
-.movs__quitar-filtro {
-  flex: none;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: rgba(250, 204, 21, 0.08);
-  color: var(--amarillo);
-  font-weight: 600;
+.busqueda__borrar {
+  border: 0;
+  background: none;
+  color: var(--tenue);
+  font-size: 1rem;
   cursor: pointer;
+  padding: 6px;
+}
+.movs__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 2px 14px;
+}
+.filtro-activo {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(192, 132, 252, 0.5);
+  background: rgba(168, 85, 247, 0.14);
+  color: var(--texto);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.filtro-activo span {
+  margin-left: 4px;
+  color: var(--amarillo);
+}
+.filtro-activo--todo {
+  border-color: rgba(250, 204, 21, 0.45);
+  background: none;
+  color: var(--amarillo);
+}
+
+/* Hoja de filtros */
+.filtros {
+  display: grid;
+  gap: 20px;
+}
+.filtros__grupo {
+  display: grid;
+  gap: 10px;
+}
+.filtros__grupo h4 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+.filtros__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filtros__nota {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--amarillo);
+}
+.filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--vidrio-borde);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--texto);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.filtro-chip:hover {
+  border-color: rgba(192, 132, 252, 0.6);
+}
+.filtro-chip.es-activo {
+  border-color: transparent;
+  background: linear-gradient(135deg, #c084fc, var(--amarillo));
+  color: #140b24;
+  font-weight: 600;
+}
+.filtro-chip__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-chip);
+}
+.filtro-chip.es-activo .filtro-chip__punto {
+  box-shadow: 0 0 0 2px #140b24;
 }
 .movs__dia-resumen {
   display: flex;
