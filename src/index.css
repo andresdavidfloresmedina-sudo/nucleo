@@ -119,7 +119,8 @@ button {
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: 0.02em;
-  background: linear-gradient(90deg, var(--morado), var(--amarillo));
+  /* 50 % morado / 50 % amarillo medido en pantalla (mezcla OKLab; el punto medio corrido porque el amarillo brilla más). */
+  background: linear-gradient(90deg in oklab, var(--morado), 47%, var(--amarillo));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -251,7 +252,7 @@ button {
 .orbe--lg .orbe__etiqueta {
   font-size: max(11px, calc(var(--u) * 2.4));
   letter-spacing: 0.32em;
-  background: linear-gradient(90deg, #c084fc, var(--amarillo));
+  background: linear-gradient(90deg in oklab, #c084fc, 53%, var(--amarillo)); /* 50/50 medido */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -354,7 +355,7 @@ button {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: linear-gradient(120deg, rgba(124, 58, 237, 0.85), rgba(250, 204, 21, 0.55));
+  background: linear-gradient(120deg in oklab, rgba(124, 58, 237, 0.85), 42%, rgba(250, 204, 21, 0.85)); /* 50/50 medido */
   box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
 }
 

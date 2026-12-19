@@ -3,13 +3,43 @@
 //  · o, si el equipo no tiene WebGL, con canvas 2D y sprites (como antes; más lento).
 // Dibujar 1000 sprites uno por uno con canvas 2D era lo que tiraba los FPS en el celular.
 
-export type RGB = [number, number, number]
+import { mezclarOklab, type RGB } from '../lib/color'
+
+export type { RGB }
+
+/**
+ * Reparto del degradado morado → amarillo para que en pantalla quede 50/50 (medido en píxeles con
+ * color, ponderados por brillo). Sigue siendo un desvanecido continuo; solo cambia cuánto del
+ * recorrido toca a cada lado:
+ *  · PESO_AMARILLO: opacidad del extremo amarillo (el amarillo es mucho más luminoso).
+ *  · SESGO: t^SESGO; < 1 corre el punto medio hacia el amarillo, > 1 hacia el morado.
+ */
+export const PESO_AMARILLO = 1
+export const SESGO = 0.8
+
+const TAM_PALETA = 64
+
+type Color4 = [number, number, number, number]
+
+/**
+ * Degradado a → b; el 4.º valor es el peso (opacidad relativa).
+ * `equilibrar` (paleta morado-amarillo del Dashboard): mezcla OKLab + SESGO + PESO_AMARILLO → 50/50.
+ * Sin equilibrar (paleta morada de Movimientos): mezcla RGB directa, tal como siempre se vio.
+ */
+export function paleta(a: RGB, b: RGB, equilibrar: boolean, pasos = TAM_PALETA): Color4[] {
+  return Array.from({ length: pasos }, (_, i) => {
+    const lineal = i / (pasos - 1)
+    if (!equilibrar) return [...a.map((v, k) => Math.round(v + (b[k] - v) * lineal)), 1] as Color4
+    const t = lineal ** SESGO
+    return [...mezclarOklab(a, b, t), 1 + (PESO_AMARILLO - 1) * t] as Color4
+  })
+}
 
 export interface Pintor {
   /** Ajusta el lienzo al tamaño de la ventana (en px CSS) y la densidad de pantalla. */
   redimensionar(ancho: number, alto: number, dpr: number): void
   /** Empieza un cuadro nuevo con la paleta indicada (degradado de a → b). */
-  empezar(a: RGB, b: RGB): void
+  empezar(a: RGB, b: RGB, equilibrar?: boolean): void
   /** Una esfera: centro, radio (px CSS), opacidad 0..1 y posición en el degradado 0..1. */
   punto(x: number, y: number, radio: number, alfa: number, t: number): void
   /** Manda todo a pantalla. */
@@ -38,23 +68,24 @@ void main() {
 }`
 
 // Mismo degradado radial que el sprite del canvas 2D: blanco al centro → color → transparente.
+// El color sale de la paleta (textura de 1 fila): mezcla OKLab + peso del amarillo en el canal alfa.
 const FRAGMENTOS = `
 precision mediump float;
-uniform vec3 u_a;
-uniform vec3 u_b;
+uniform sampler2D u_pal;
 varying float v_alfa;
 varying float v_t;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d >= 1.0) discard;
-  vec3 rgb = mix(u_a, u_b, v_t);
+  vec4 p = texture2D(u_pal, vec2(v_t * ${(TAM_PALETA - 1) / TAM_PALETA} + ${0.5 / TAM_PALETA}, 0.5));
+  vec3 rgb = p.rgb;
   vec3 col = rgb;
   float a;
   if (d < 0.1) { col = mix(vec3(1.0), rgb, d / 0.1); a = 1.0; }
   else if (d < 0.25) { a = mix(1.0, 0.5, (d - 0.1) / 0.15); }
   else if (d < 0.5) { a = mix(0.5, 0.1, (d - 0.25) / 0.25); }
   else { a = mix(0.1, 0.0, (d - 0.5) / 0.5); }
-  a *= v_alfa;
+  a *= v_alfa * p.a;
   gl_FragColor = vec4(col * a, a);
 }`
 
@@ -101,10 +132,30 @@ function pintorWebGL(lienzo: HTMLCanvasElement): Pintor | null {
   const uRes = gl.getUniformLocation(prog, 'u_res')
   const uDpr = gl.getUniformLocation(prog, 'u_dpr')
   const uMax = gl.getUniformLocation(prog, 'u_max')
-  const uA = gl.getUniformLocation(prog, 'u_a')
-  const uB = gl.getUniformLocation(prog, 'u_b')
   const rango = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array
   gl.uniform1f(uMax, rango?.[1] ?? 64)
+
+  // Una textura de 1 fila por paleta (mixto / morado), creada la primera vez que se usa.
+  gl.uniform1i(gl.getUniformLocation(prog, 'u_pal'), 0)
+  gl.activeTexture(gl.TEXTURE0)
+  const texturas = new Map<string, WebGLTexture>()
+  const texturaDe = (a: RGB, b: RGB, equilibrar: boolean) => {
+    const clave = `${a}|${b}|${equilibrar}`
+    let tex = texturas.get(clave)
+    if (!tex) {
+      tex = gl.createTexture()!
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      const px = new Uint8Array(paleta(a, b, equilibrar).flatMap(([r, g, bl, peso]) => [r, g, bl, Math.round(peso * 255)]))
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TAM_PALETA, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      texturas.set(clave, tex)
+    }
+    return tex
+  }
+  let texturaActual: WebGLTexture | null = null
 
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE) // aditivo, como 'lighter' en canvas 2D
@@ -121,10 +172,13 @@ function pintorWebGL(lienzo: HTMLCanvasElement): Pintor | null {
       gl.uniform2f(uRes, ancho, alto)
       gl.uniform1f(uDpr, dpr)
     },
-    empezar(a, b) {
+    empezar(a, b, equilibrar = false) {
       n = 0
-      gl.uniform3f(uA, a[0] / 255, a[1] / 255, a[2] / 255)
-      gl.uniform3f(uB, b[0] / 255, b[1] / 255, b[2] / 255)
+      const tex = texturaDe(a, b, equilibrar)
+      if (tex !== texturaActual) {
+        gl.bindTexture(gl.TEXTURE_2D, tex)
+        texturaActual = tex
+      }
     },
     punto(x, y, radio, alfa, t) {
       if (alfa <= 0.003) return
@@ -148,6 +202,7 @@ function pintorWebGL(lienzo: HTMLCanvasElement): Pintor | null {
       gl.drawArrays(gl.POINTS, 0, n)
     },
     destruir() {
+      texturas.forEach((t) => gl.deleteTexture(t))
       gl.deleteBuffer(buffer)
       gl.deleteProgram(prog)
       gl.deleteShader(vs)
@@ -181,17 +236,19 @@ function crearSprite(rgb: string): HTMLCanvasElement {
 function pintor2D(lienzo: HTMLCanvasElement): Pintor | null {
   const ctx = lienzo.getContext('2d')
   if (!ctx) return null
-  const cache = new Map<string, HTMLCanvasElement[]>()
-  const paleta = (a: RGB, b: RGB) => {
-    const clave = `${a}|${b}`
+  // Misma paleta que WebGL (OKLab + peso del amarillo), en 20 sprites.
+  const cache = new Map<string, { sprites: HTMLCanvasElement[]; pesos: number[] }>()
+  const paletaDe = (a: RGB, b: RGB, equilibrar: boolean) => {
+    const clave = `${a}|${b}|${equilibrar}`
     let p = cache.get(clave)
     if (!p) {
-      p = Array.from({ length: PASOS }, (_, i) => crearSprite(a.map((v, k) => Math.round(v + (b[k] - v) * (i / (PASOS - 1)))).join(',')))
+      const colores = paleta(a, b, equilibrar, PASOS)
+      p = { sprites: colores.map(([r, g, bl]) => crearSprite(`${r},${g},${bl}`)), pesos: colores.map((c) => c[3]) }
       cache.set(clave, p)
     }
     return p
   }
-  let pal: HTMLCanvasElement[] = []
+  let pal: { sprites: HTMLCanvasElement[]; pesos: number[] } = { sprites: [], pesos: [] }
   let ancho = 0
   let alto = 0
 
@@ -203,15 +260,17 @@ function pintor2D(lienzo: HTMLCanvasElement): Pintor | null {
       lienzo.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     },
-    empezar(a, b) {
-      pal = paleta(a, b)
+    empezar(a, b, equilibrar = false) {
+      pal = paletaDe(a, b, equilibrar)
       ctx.clearRect(0, 0, ancho, alto)
       ctx.globalCompositeOperation = 'lighter'
     },
     punto(x, y, radio, alfa, t) {
       if (alfa <= 0.003) return
-      ctx.globalAlpha = alfa > 1 ? 1 : alfa
-      ctx.drawImage(pal[Math.round(t * (PASOS - 1))], x - radio, y - radio, radio * 2, radio * 2)
+      const i = Math.round(t * (PASOS - 1))
+      const a = alfa * pal.pesos[i]
+      ctx.globalAlpha = a > 1 ? 1 : a
+      ctx.drawImage(pal.sprites[i], x - radio, y - radio, radio * 2, radio * 2)
     },
     terminar() {
       ctx.globalAlpha = 1

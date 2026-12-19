@@ -4,6 +4,7 @@ import { useAviso } from '../components/Aviso'
 import { BotonVolver } from '../components/BotonVolver'
 import { cambiarTamanoNotas, guardarCeldas, useCeldas, useDatos } from '../data'
 import { evaluarHoja, letraColumna, mostrarResultado, nombreCelda, separarRef } from '../lib/formulas'
+import { SALIDA } from '../lib/transiciones'
 import {
   celdaResultado,
   construirFormula,
@@ -337,7 +338,7 @@ export function Notas({ onVolver }: { onVolver: () => void }) {
   const sugerida = celdaResultado(calculo?.rango ?? rango)
 
   return (
-    <motion.section className="pagina pagina--ancha" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
+    <motion.section className="pagina pagina--ancha" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: SALIDA } }} transition={{ duration: 0.35 }}>
       <header className="pagina__cabeza pagina__cabeza--con-volver">
         <BotonVolver onClick={onVolver} />
         <div className="notas__titulo">

@@ -5,6 +5,7 @@ import { Monto } from '../components/Monto'
 import { Orbe } from '../components/Orbe'
 import { useResumen } from '../data'
 import { formatMonto } from '../lib/formato'
+import { RETRASO_DASHBOARD } from '../lib/transiciones'
 
 /**
  * El Dashboard nunca se desmonta: vive en una capa fija y solo se oculta cuando estás en otra pantalla.
@@ -22,7 +23,9 @@ export function Dashboard({ activo }: { activo: boolean }) {
         className="dash"
         aria-busy={!r}
         initial={{ opacity: 0 }}
-        animate={activo ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
+        // Al volver espera RETRASO_DASHBOARD (lo que tarda en irse la otra pantalla) para no encimarse;
+        // CampoEsferas enciende los anillos con el mismo retraso.
+        animate={activo ? { opacity: 1, scale: 1, transition: { duration: 0.3, ease: 'easeOut', delay: RETRASO_DASHBOARD } } : { opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
       >
         {r && (

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormMovimiento } from '../components/FormMovimiento'
@@ -8,6 +8,7 @@ import { Calendario } from '../components/Calendario'
 import { ESTILO_TIPO } from '../lib/estiloTipos'
 import { etiquetaDia, hoyISO } from '../lib/fechas'
 import { formatMonto } from '../lib/formato'
+import { SALIDA } from '../lib/transiciones'
 
 const CLAVE_SCROLL = 'nucleo:scroll-movimientos'
 
@@ -95,6 +96,7 @@ export function Movimientos() {
     setAbierta(true)
   }
   const cerrar = useCallback(() => setAbierta(false), [])
+  const presente = useIsPresent()
   // Filtro por día: null = todos. Solo vive mientras estás en esta pantalla.
   const [filtro, setFiltro] = useState<string | null>(null)
   const [calendarioAbierto, setCalendarioAbierto] = useState(false)
@@ -129,7 +131,7 @@ export function Movimientos() {
   }, [dias, filtro])
 
   return (
-    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
+    <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: SALIDA } }} transition={{ duration: 0.35 }}>
       <header className="movs__cabeza">
         <h2>Movimientos</h2>
         {datos && <span>{datos.movimientos.length} en total</span>}
@@ -226,8 +228,11 @@ export function Movimientos() {
         className="fab"
         aria-label="Nuevo movimiento"
         onClick={() => abrir()}
-        initial={{ scale: 0, rotate: -90 }}
-        animate={{ scale: 1, rotate: 0 }}
+        // Vive en un portal (fuera de la sección), así que no hereda su salida:
+        // con useIsPresent se desvanece a la par de la lista al ir a otra pantalla.
+        style={{ pointerEvents: presente ? 'auto' : 'none' }}
+        initial={{ scale: 0, rotate: -90, opacity: 1 }}
+        animate={presente ? { scale: 1, rotate: 0, opacity: 1 } : { scale: 0.6, opacity: 0, transition: { duration: SALIDA } }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.92 }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}

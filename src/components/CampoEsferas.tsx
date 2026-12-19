@@ -10,6 +10,7 @@
 //  · la aparición/desaparición de los anillos la lleva este mismo reloj, sin leer estilos del DOM
 //    (Framer Motion anima la opacidad en el navegador y el DOM no la ve a medio camino)
 import { useEffect, useRef } from 'react'
+import { RETRASO_DASHBOARD } from '../lib/transiciones'
 import { crearPintor, type Pintor, type RGB } from './pintorEsferas'
 
 export type ModoEsferas = 'mixto' | 'morado'
@@ -141,7 +142,9 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
     let ultimo = performance.now()
     let raf = 0
     let semillas = 0
-    let visible = activoRef.current ? 1 : 0 // encendido global de los anillos
+    let visible = activoRef.current ? 1 : 0 // encendido global de los anillos (lineal; se dibuja con curva)
+    let metaAnterior = visible
+    let esperaHasta = 0
 
     const redimensionar = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -216,11 +219,18 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
       const meta = activoRef.current ? 1 : 0
+      // Al volver al Dashboard espera lo mismo que su texto (RETRASO_DASHBOARD) antes de encenderse.
+      if (meta === 1 && metaAnterior === 0) esperaHasta = ahora + RETRASO_DASHBOARD * 1000
+      metaAnterior = meta
       if (quieto) visible = meta
-      else if (visible < meta) visible = Math.min(meta, visible + dt / DESVANECER)
+      else if (visible < meta && ahora >= esperaHasta) visible = Math.min(meta, visible + dt / DESVANECER)
       else if (visible > meta) visible = Math.max(meta, visible - dt / DESVANECER)
+      // Misma curva que el fade del texto (easeOut ≈ 1 − (1 − p)²), de subida y de bajada:
+      // al subir p = visible; al bajar p = 1 − visible y la opacidad es 1 − easeOut(p) = visible².
+      const encendido = meta === 1 ? 1 - (1 - visible) ** 2 : visible ** 2
 
-      lapiz.empezar(colA, colB)
+      // Solo la paleta morado-amarillo se equilibra a 50/50; la morada de Movimientos queda igual.
+      lapiz.empezar(colA, colB, modoRef.current === 'mixto')
 
       // ── Polvo de fondo ──
       for (const p of polvo) {
@@ -288,7 +298,7 @@ export function CampoEsferas({ modo, reducido, activo }: { modo: ModoEsferas; re
         const dentro = Math.hypot(puntero.x - cx, puntero.y - cy) < R
         anillo.hover += ((dentro && puntero.activo && !quieto ? 1 : 0) - anillo.hover) * suave(0.08)
         const respiro = anillo.hover * 0.03 + (grande ? latido * 0.025 : 0)
-        const vida = (quieto ? 1 : suavizar(Math.min(1, edad / APARECER))) * visible
+        const vida = (quieto ? 1 : suavizar(Math.min(1, edad / APARECER))) * encendido
         const base = tamBase(R)
 
         for (const p of anillo.particulas) {
