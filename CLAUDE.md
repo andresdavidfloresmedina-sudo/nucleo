@@ -44,6 +44,15 @@ Si algo de este documento contradice al código, manda el código.
 - **Filtro por día** en Movimientos (`Calendario` con `etiqueta`/`texto`/`marcados`: los días con movimientos llevan puntito). No se guarda; mientras hay filtro no se guarda el scroll.
 - **Reset de movimientos** conserva lo ahorrado/abonado: `resetear` lo pasa a `Meta.ahorradoPrevio` / `Deuda.abonadoPrevio`, y `ahorradoEnMeta`/`abonadoEnDeuda` (`calculos.ts`) lo suman. Efectivo y tarjeta sí regresan a los saldos iniciales (decisión de Andrés).
 
+**Ronda del 2026-12-19 (tarde):**
+- Transición: el ➕ (portal) se desvanece con `useIsPresent`; salida 0.15 s y el Dashboard entra 0.1 s después (`src/lib/transiciones.ts`), anillos incluidos.
+- **50 % morado / 50 % amarillo medido en pantalla** (píxeles con color ponderados por brillo, OKLab): esferas con paleta OKLab + `SESGO = 0.8` (`pintorEsferas.ts`, textura de 1 fila; solo la paleta mixta, la morada de Movimientos queda igual); "Núcleo" 47 %, "TOTAL" 53 % y botón de la barra 42 % (paradas `in oklab` en `index.css`). Andrés **ama los desvanecidos**: nunca esferas de un solo color.
+- Movimientos: íconos **lupa** y **filtro** (mismo estilo que el ➕), `HojaFiltros` (fecha, tipo, método, meta, deuda; nada de cantidades), lógica en `src/lib/filtros.ts`.
+- Config: **Respaldo** (CSV para Excel, `.json` completo y cargarlo sin borrar nada; `src/lib/exportar.ts`) y **App en la PC** (`beforeinstallprompt`, `src/lib/instalar.ts`).
+- Notas: **Resumen del mes** a la derecha de la hoja en PC/acostado y arriba plegable en celular (`ResumenMes.tsx`, `resumenDelMes` en `calculos.ts`). No es otra pestaña (pedido de Andrés).
+- Deslizar el dedo mueve las esferas: `touch-action: none` en `.capa-dash.es-activa`.
+- **APK (TWA)**: se arma fuera del repo en `C:\Users\andre\nucleo-apk` (ver su `LEEME.md`); firma en `C:\Users\andre\nucleo-firma` (nunca en git). Verificación de dominio en el repo público `andresdavidfloresmedina-sudo.github.io` (`/.well-known/assetlinks.json`). Release `apk-1.0.0` en este repo.
+
 **Trampas conocidas:**
 - Rendimiento (medido con un celular simulado: Playwright + CPU 4–6× más lenta): las esferas se dibujan con **WebGL en una sola llamada** (`src/components/pintorEsferas.ts`, con respaldo a canvas 2D); 1000 `drawImage` por cuadro eran el cuello de botella. La aparición de los anillos la lleva `CampoEsferas` con su propio reloj (`activo` + `data-retraso` del Orbe): **no leas la opacidad del DOM**, Framer anima con WAAPI y el estilo en línea no cambia a medio camino (los anillos salían tarde). La lista de Movimientos usa `content-visibility: auto` por día (si no, se repinta entera al entrar/salir). `.fondo` y su `::after` van en capa propia. `Monto` cuenta escribiendo en el DOM. Nada de `filter: blur()` en salidas ni `layout` de Framer en la lista.
 - En Chrome reciente `window.scrollTo()` devuelve una promesa: nunca la regreses desde un `useEffect` (usa llaves).
