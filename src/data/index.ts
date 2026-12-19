@@ -4,12 +4,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { nuevoId } from '../lib/id'
-import { calcularResumen, type Resumen } from './calculos'
+import { abonadoEnDeuda, ahorradoEnMeta, calcularResumen, type Resumen } from './calculos'
 import { CONFIG_VACIA, db, type FilaConfig } from './db'
 import { marcaNueva } from './reloj'
 import type { Celda, Config, DatosNucleo, Deuda, Meta, Movimiento } from './tipos'
 
-export { calcularResumen }
+export { abonadoEnDeuda, ahorradoEnMeta, calcularResumen }
 export type { Resumen, ResumenDeuda, ResumenMeta } from './calculos'
 export type * from './tipos'
 
@@ -176,12 +176,31 @@ export interface OpcionesReset {
   notas: boolean
 }
 
-/** Borra (suave) lo elegido. Así el reset también llega a los demás dispositivos al sincronizar. */
+/**
+ * Borra (suave) lo elegido. Así el reset también llega a los demás dispositivos al sincronizar.
+ * Al borrar solo los movimientos, lo ahorrado en cada meta y lo abonado a cada deuda se conserva
+ * (pasa a `ahorradoPrevio` / `abonadoPrevio`); efectivo y tarjeta sí regresan a los saldos iniciales.
+ */
 export async function resetear(op: OpcionesReset): Promise<void> {
   const ahora = marcaNueva()
   const marcar = { deleted: true, updatedAt: ahora }
   await db.transaction('rw', [db.movimientos, db.metas, db.deudas, db.notas, db.ajustes], async () => {
-    if (op.movimientos) await db.movimientos.filter(vivo).modify(marcar)
+    if (op.movimientos) {
+      const movimientos = await db.movimientos.filter(vivo).toArray()
+      if (!op.metas) {
+        for (const meta of await db.metas.filter(vivo).toArray()) {
+          const ahorrado = ahorradoEnMeta(movimientos, meta)
+          if (ahorrado !== (meta.ahorradoPrevio ?? 0)) await db.metas.update(meta.id, { ahorradoPrevio: ahorrado, updatedAt: ahora })
+        }
+      }
+      if (!op.deudas) {
+        for (const deuda of await db.deudas.filter(vivo).toArray()) {
+          const abonado = abonadoEnDeuda(movimientos, deuda)
+          if (abonado !== (deuda.abonadoPrevio ?? 0)) await db.deudas.update(deuda.id, { abonadoPrevio: abonado, updatedAt: ahora })
+        }
+      }
+      await db.movimientos.filter(vivo).modify(marcar)
+    }
     if (op.metas) await db.metas.filter(vivo).modify(marcar)
     if (op.deudas) await db.deudas.filter(vivo).modify(marcar)
     if (op.notas) await db.notas.filter(vivo).modify(marcar)

@@ -10,7 +10,7 @@ function textoEstado(s: EstadoSync): { texto: string; tono: 'ok' | 'trabajando' 
     case 'al-dia':
       return { texto: `Todo sincronizado · ${hora.format(s.ultima)}`, tono: 'ok' }
     case 'sin-conexion':
-      return { texto: 'Sin internet: tus cambios se guardan aquí y se suben al volver', tono: 'alerta' }
+      return { texto: 'Sin internet: tus cambios se guardan aquí y se sincronizan solos cuando vuelvas a tener conexión (wifi o datos).', tono: 'alerta' }
     case 'error':
       return { texto: `Problema al sincronizar: ${s.mensaje}`, tono: 'alerta' }
   }

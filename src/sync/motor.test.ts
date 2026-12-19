@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { crearBase, type BaseNucleo } from '../data/db'
 import { marcaNueva } from '../data/reloj'
-import { iniciarSync, TABLAS, type AlmacenMarcas, type Doc, type NombreTabla, type Remoto } from './motor'
+import { iniciarSync, TABLAS, type AlmacenMarcas, type Doc, type EstadoSync, type NombreTabla, type Remoto } from './motor'
 
 /** Nube falsa en memoria, compartida por varios "dispositivos". */
 function crearNube() {
@@ -166,6 +166,43 @@ describe('motor de sincronización', () => {
     await esperar()
     expect(nube.datos.has('movimientos/prueba')).toBe(false)
     expect(nube.datos.has('movimientos/real')).toBe(true)
+  })
+
+  it('sin internet (navigator.onLine = false) no intenta subir y avisa; al volver la red sube sola', async () => {
+    const ventana = new EventTarget()
+    let enLinea = false
+    vi.stubGlobal('window', ventana)
+    vi.stubGlobal('navigator', {
+      get onLine() {
+        return enLinea
+      },
+    })
+    try {
+      const nube = crearNube()
+      const estados: EstadoSync['fase'][] = []
+      const base = crearBase(`prueba-${n++}`, { semilla: false })
+      const parar = iniciarSync(base, nube.remoto(), memoria(), { espera: 20, reintento: 50, alEstado: (s) => estados.push(s.fase) })
+      abiertas.push({ base, parar })
+
+      await base.movimientos.add(mov('sin-red', 1000))
+      await esperar()
+      expect(nube.escrituras).toBe(0) // ni lo intentó
+      expect(estados.at(-1)).toBe('sin-conexion')
+      expect(estados).not.toContain('error')
+
+      enLinea = true
+      ventana.dispatchEvent(new Event('online'))
+      await esperar()
+      expect(nube.datos.has('movimientos/sin-red')).toBe(true)
+      expect(estados.at(-1)).toBe('al-dia')
+
+      // Se va la señal otra vez: avisa al instante.
+      enLinea = false
+      ventana.dispatchEvent(new Event('offline'))
+      expect(estados.at(-1)).toBe('sin-conexion')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('cubre todas las tablas', () => {

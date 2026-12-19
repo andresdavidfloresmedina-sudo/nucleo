@@ -4,8 +4,9 @@ import { createPortal } from 'react-dom'
 import { FormMovimiento } from '../components/FormMovimiento'
 import { Hoja } from '../components/Hoja'
 import { useDatos, type DatosNucleo, type Movimiento } from '../data'
+import { Calendario } from '../components/Calendario'
 import { ESTILO_TIPO } from '../lib/estiloTipos'
-import { etiquetaDia } from '../lib/fechas'
+import { etiquetaDia, hoyISO } from '../lib/fechas'
 import { formatMonto } from '../lib/formato'
 
 const CLAVE_SCROLL = 'nucleo:scroll-movimientos'
@@ -18,8 +19,15 @@ const leerScroll = () => {
   }
 }
 
-/** Recuerda dónde te quedaste, aunque cierres la app. */
-function useMemoriaScroll(listo: boolean) {
+/**
+ * Recuerda dónde te quedaste, aunque cierres la app.
+ * Mientras hay un filtro de día no guarda nada (esa lista es corta y no es "tu lugar").
+ */
+function useMemoriaScroll(listo: boolean, filtrando: boolean) {
+  const filtrandoRef = useRef(filtrando)
+  useEffect(() => {
+    filtrandoRef.current = filtrando
+  }, [filtrando])
   const restaurado = useRef(false) // hasta que no se restaure, no se guarda nada
   const iniciado = useRef(false)
 
@@ -45,7 +53,7 @@ function useMemoriaScroll(listo: boolean) {
   useEffect(() => {
     let pendiente = 0
     const alDesplazar = () => {
-      if (!restaurado.current || pendiente) return
+      if (!restaurado.current || pendiente || filtrandoRef.current) return
       pendiente = requestAnimationFrame(() => {
         pendiente = 0
         try {
@@ -87,11 +95,22 @@ export function Movimientos() {
     setAbierta(true)
   }
   const cerrar = useCallback(() => setAbierta(false), [])
-  useMemoriaScroll(!!datos)
+  // Filtro por día: null = todos. Solo vive mientras estás en esta pantalla.
+  const [filtro, setFiltro] = useState<string | null>(null)
+  const [calendarioAbierto, setCalendarioAbierto] = useState(false)
+  useMemoriaScroll(!!datos, filtro !== null)
+
+  const elegirDia = (iso: string | null) => {
+    setFiltro(iso)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  const diasConMovs = useMemo(() => new Set(datos?.movimientos.map((m) => m.fecha)), [datos])
 
   const dias = useMemo(() => {
     if (!datos) return []
-    const orden = [...datos.movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.createdAt - a.createdAt)
+    const lista = filtro ? datos.movimientos.filter((m) => m.fecha === filtro) : datos.movimientos
+    const orden = [...lista].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.createdAt - a.createdAt)
     const grupos: { fecha: string; movs: Movimiento[] }[] = []
     for (const m of orden) {
       const ultimo = grupos[grupos.length - 1]
@@ -99,7 +118,15 @@ export function Movimientos() {
       else grupos.push({ fecha: m.fecha, movs: [m] })
     }
     return grupos
-  }, [datos])
+  }, [datos, filtro])
+
+  // Totales del día filtrado: lo que entró y lo que salió (gastos, ahorros y abonos).
+  const delDia = useMemo(() => {
+    if (!filtro) return null
+    const movs = dias.flatMap((d) => d.movs)
+    const entro = movs.filter((m) => m.tipo === 'Ingreso').reduce((s, m) => s + m.monto, 0)
+    return { n: movs.length, entro, salio: movs.reduce((s, m) => s + m.monto, 0) - entro }
+  }, [dias, filtro])
 
   return (
     <motion.section className="movs" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
@@ -108,7 +135,51 @@ export function Movimientos() {
         {datos && <span>{datos.movimientos.length} en total</span>}
       </header>
 
-      {datos && dias.length === 0 && (
+      {datos && datos.movimientos.length > 0 && (
+        <div className="movs__filtro">
+          <Calendario
+            etiqueta="Filtrar por día"
+            valor={filtro ?? hoyISO()}
+            texto={filtro ? undefined : 'Todos los días'}
+            abierto={calendarioAbierto}
+            onAbrir={setCalendarioAbierto}
+            onElegir={elegirDia}
+            marcados={diasConMovs}
+          />
+          {filtro && (
+            <button type="button" className="movs__quitar-filtro" onClick={() => elegirDia(null)}>
+              ✕ Ver todos
+            </button>
+          )}
+        </div>
+      )}
+
+      {delDia && (
+        <p className="movs__dia-resumen">
+          <span>
+            {delDia.n} {delDia.n === 1 ? 'movimiento' : 'movimientos'}
+          </span>
+          {delDia.entro > 0 && (
+            <span>
+              Entró <span className="entro">+{formatMonto(delDia.entro)}</span>
+            </span>
+          )}
+          {delDia.salio > 0 && (
+            <span>
+              Salió <span className="salio">−{formatMonto(delDia.salio)}</span>
+            </span>
+          )}
+        </p>
+      )}
+
+      {datos && filtro && dias.length === 0 && (
+        <div className="movs__vacio movs__vacio--dia">
+          <p>Ese día no hay movimientos.</p>
+          <p>Elige otro día (los que tienen un puntito sí tienen) o toca “Ver todos”.</p>
+        </div>
+      )}
+
+      {datos && !filtro && dias.length === 0 && (
         <div className="movs__vacio">
           <p>Aún no hay movimientos.</p>
           <p>Toca el botón + para agregar el primero.</p>

@@ -38,6 +38,12 @@ Si algo de este documento contradice al código, manda el código.
 - **Horizontal en celular** (`src/horizontal.css`, solo con `orientation: landscape` y altura ≤ 520px): riel izquierdo (Núcleo, saludo, Notas, Config), barra Dashboard/Movimientos en columna a la derecha y la X del Dashboard aplanada con las bolitas del mismo tamaño que parado. Manifest con `orientation: 'any'`.
 - Ícono: fondo blanco, anillo de progreso con degradado morado → rosa → amarillo y punto morado al centro (`public/logo.svg`; se regenera con `npx pwa-assets-generator`).
 
+**Notas de WhatsApp de Andrés (2026-12-19):**
+- **Sync sin internet:** el motor no intenta subir si `navigator.onLine === false` (estado `sin-conexion`, escucha `online`/`offline`); los errores de red de `getRedirectResult` ya no sacan de la sesión (eso hacía que pareciera "desvinculada"). La sync funciona con cualquier internet (wifi o datos), **no** hace falta el mismo wifi.
+- **Memoria del formulario** (`src/lib/memoriaMovimiento.ts`): cada elección (tipo, método, meta, deuda) se guarda al momento y por separado; cambiar el Tipo nunca toca el Método; editar un movimiento viejo no cambia la memoria. Es por dispositivo (localStorage).
+- **Filtro por día** en Movimientos (`Calendario` con `etiqueta`/`texto`/`marcados`: los días con movimientos llevan puntito). No se guarda; mientras hay filtro no se guarda el scroll.
+- **Reset de movimientos** conserva lo ahorrado/abonado: `resetear` lo pasa a `Meta.ahorradoPrevio` / `Deuda.abonadoPrevio`, y `ahorradoEnMeta`/`abonadoEnDeuda` (`calculos.ts`) lo suman. Efectivo y tarjeta sí regresan a los saldos iniciales (decisión de Andrés).
+
 **Trampas conocidas:**
 - Rendimiento (medido con un celular simulado: Playwright + CPU 4–6× más lenta): las esferas se dibujan con **WebGL en una sola llamada** (`src/components/pintorEsferas.ts`, con respaldo a canvas 2D); 1000 `drawImage` por cuadro eran el cuello de botella. La aparición de los anillos la lleva `CampoEsferas` con su propio reloj (`activo` + `data-retraso` del Orbe): **no leas la opacidad del DOM**, Framer anima con WAAPI y el estilo en línea no cambia a medio camino (los anillos salían tarde). La lista de Movimientos usa `content-visibility: auto` por día (si no, se repinta entera al entrar/salir). `.fondo` y su `::after` van en capa propia. `Monto` cuenta escribiendo en el DOM. Nada de `filter: blur()` en salidas ni `layout` de Framer en la lista.
 - En Chrome reciente `window.scrollTo()` devuelve una promesa: nunca la regreses desde un `useEffect` (usa llaves).

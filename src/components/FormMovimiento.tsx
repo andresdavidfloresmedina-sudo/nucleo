@@ -1,37 +1,15 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type FormEvent } from 'react'
-import { borrarMovimiento, calcularResumen, guardarMovimiento, simularResumen, type DatosNucleo, type Metodo, type Movimiento, type TipoMovimiento } from '../data'
+import { ahorradoEnMeta, borrarMovimiento, calcularResumen, guardarMovimiento, simularResumen, type DatosNucleo, type Metodo, type Movimiento, type TipoMovimiento } from '../data'
 import { ESTILO_TIPO, METODOS, TIPOS } from '../lib/estiloTipos'
 import { hoyISO } from '../lib/fechas'
 import { formatMonto } from '../lib/formato'
+import { leerUltimo, recordar, type Ultimo } from '../lib/memoriaMovimiento'
 import { useAviso } from './Aviso'
 import { Calendario } from './Calendario'
 import { Desplegable } from './Desplegable'
 
 type CampoAbierto = 'fecha' | 'tipo' | 'metodo' | 'meta' | 'deuda' | null
-
-// Lo último que se eligió (tipo, método, meta, deuda) se recuerda aunque se cierre la app.
-const CLAVE_ULTIMO = 'nucleo:ultimo-movimiento'
-interface Ultimo {
-  tipo?: TipoMovimiento
-  metodo?: Metodo
-  metaId?: string
-  deudaId?: string
-}
-function leerUltimo(): Ultimo {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_ULTIMO) ?? '{}') as Ultimo
-  } catch {
-    return {}
-  }
-}
-function guardarUltimo(u: Ultimo) {
-  try {
-    localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ ...leerUltimo(), ...u }))
-  } catch {
-    /* sin almacenamiento: no pasa nada */
-  }
-}
 
 interface Props {
   datos: DatosNucleo
@@ -55,6 +33,29 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [confirmarBorrar, setConfirmarBorrar] = useState(false)
   const [guardando, setGuardando] = useState(false)
+
+  // Cada elección se recuerda al momento y por separado (cambiar el Tipo no toca el Método).
+  // Al editar un movimiento viejo no se toca la memoria.
+  const recordarSiEsNuevo = (cambio: Ultimo) => {
+    if (!editando) recordar(cambio)
+  }
+  const elegirTipo = (t: TipoMovimiento) => {
+    setTipo(t)
+    setError(null)
+    recordarSiEsNuevo({ tipo: t })
+  }
+  const elegirMetodo = (m: Metodo) => {
+    setMetodo(m)
+    recordarSiEsNuevo({ metodo: m })
+  }
+  const elegirMeta = (id: string) => {
+    setMetaElegida(id)
+    recordarSiEsNuevo({ metaId: id })
+  }
+  const elegirDeuda = (id: string) => {
+    setDeudaElegida(id)
+    recordarSiEsNuevo({ deudaId: id })
+  }
 
   const { metas, deudas } = datos
   // Con una sola meta/deuda se salta el paso: se usa esa. Excepto al editar un movimiento cuya
@@ -93,7 +94,7 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
     setGuardando(true)
     try {
       await guardarMovimiento(mov, editando?.id)
-      if (!editando) guardarUltimo({ tipo, metodo, ...(metaId ? { metaId } : {}), ...(deudaId ? { deudaId } : {}) })
+      recordarSiEsNuevo({ tipo, metodo, ...(metaId ? { metaId } : {}), ...(deudaId ? { deudaId } : {}) })
       // Avisar, no bloquear.
       if (saldo < 0) avisar(`⚠️ Ojo: tu ${metodo.toLowerCase()} queda en ${formatMonto(saldo)}`, 'alerta')
       else if (sobrepago) avisar('⚠️ Ese abono es mayor a lo que debías', 'alerta')
@@ -136,10 +137,7 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         valor={tipo}
         abierto={abierto === 'tipo'}
         onAbrir={abrir('tipo')}
-        onElegir={(t) => {
-          setTipo(t)
-          setError(null)
-        }}
+        onElegir={elegirTipo}
         opciones={TIPOS.map((t) => ({ valor: t, texto: t, detalle: ESTILO_TIPO[t].detalle, color: ESTILO_TIPO[t].color }))}
       />
 
@@ -158,8 +156,8 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
                 valor={metaId}
                 abierto={abierto === 'meta'}
                 onAbrir={abrir('meta')}
-                onElegir={setMetaElegida}
-                opciones={metas.map((m) => ({ valor: m.id, texto: m.nombre, detalle: `faltan ${formatMonto(Math.max(0, m.objetivo - ahorradoEn(datos, m.id)))}` }))}
+                onElegir={elegirMeta}
+                opciones={metas.map((m) => ({ valor: m.id, texto: m.nombre, detalle: `faltan ${formatMonto(Math.max(0, m.objetivo - ahorradoEnMeta(datos.movimientos, m)))}` }))}
               />
             )}
           </motion.div>
@@ -178,7 +176,7 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
                 valor={deudaId}
                 abierto={abierto === 'deuda'}
                 onAbrir={abrir('deuda')}
-                onElegir={setDeudaElegida}
+                onElegir={elegirDeuda}
                 opciones={resumen.deudas.map((d) => ({ valor: d.deuda.id, texto: d.deuda.nombre, detalle: `resta ${formatMonto(d.restante)}` }))}
               />
             )}
@@ -191,7 +189,7 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         valor={metodo}
         abierto={abierto === 'metodo'}
         onAbrir={abrir('metodo')}
-        onElegir={setMetodo}
+        onElegir={elegirMetodo}
         opciones={METODOS.map((m) => ({ valor: m, texto: m, detalle: `saldo ${formatMonto(m === 'Efectivo' ? resumen.efectivo : resumen.tarjeta)}` }))}
       />
 
@@ -240,8 +238,4 @@ export function FormMovimiento({ datos, editando, onListo }: Props) {
         ))}
     </form>
   )
-}
-
-function ahorradoEn(datos: DatosNucleo, metaId: string): number {
-  return datos.movimientos.filter((m) => m.tipo === 'Ahorro' && m.metaId === metaId).reduce((s, m) => s + m.monto, 0)
 }

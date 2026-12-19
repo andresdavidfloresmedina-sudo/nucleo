@@ -67,8 +67,12 @@ export async function arrancarSync(): Promise<void> {
     fijar({ estado: 'fuera', error: `No se pudo cargar Firebase: ${String(e)}` })
     return
   }
+  // Si un inicio de sesión por redirección falló, se avisa, pero solo si NO hay sesión.
+  // Sin internet, getRedirectResult falla con un error de red: eso no es un fallo de la cuenta,
+  // y antes "sacaba" al usuario de la pantalla aunque Firebase lo siguiera teniendo dentro.
   void conexion.errorDeRedireccion().then((e) => {
-    if (e) fijar({ estado: 'fuera', error: mensajeDeError(e) })
+    if (!e || esErrorDeRed(e) || sesion.estado === 'dentro') return
+    fijar({ estado: 'fuera', error: mensajeDeError(e) })
   })
   conexion.alCambiarUsuario((u) => {
     pararSync?.()
@@ -87,7 +91,7 @@ export async function arrancarSync(): Promise<void> {
       return
     }
     fijarDueno(u.uid, usuario.correo)
-    fijar({ estado: 'dentro', usuario, sync: { fase: 'sincronizando' } })
+    fijar({ estado: 'dentro', usuario, sync: sinInternet() ? { fase: 'sin-conexion' } : { fase: 'sincronizando' } })
     pararSync = iniciarSync(db, conexion.remotoPara(u.uid), marcasEnLocalStorage(u.uid), {
       alEstado: (sync) => {
         if (sesion.estado === 'dentro') fijar({ ...sesion, sync })
@@ -109,10 +113,13 @@ export async function entrar(): Promise<void> {
   }
 }
 
+const sinInternet = () => typeof navigator !== 'undefined' && navigator.onLine === false
+const esErrorDeRed = (e: unknown) => (e as { code?: string }).code === 'auth/network-request-failed'
+
 function mensajeDeError(e: unknown): string {
   const codigo = (e as { code?: string }).code
   if (codigo === 'auth/unauthorized-domain') return 'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).'
-  if (codigo === 'auth/network-request-failed') return 'Sin internet. Intenta de nuevo cuando tengas conexión.'
+  if (esErrorDeRed(e)) return 'Sin internet. Cuando vuelvas a tener conexión podrás iniciar sesión.'
   return e instanceof Error ? e.message : String(e)
 }
 

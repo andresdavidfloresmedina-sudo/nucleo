@@ -393,6 +393,63 @@
   font-weight: 700;
   box-shadow: 0 0 14px rgba(168, 85, 247, 0.6);
 }
+/* Días con movimientos (en el filtro de Movimientos): puntito abajo */
+.calendario__dia.con-punto {
+  position: relative;
+}
+.calendario__dia.con-punto::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--amarillo);
+}
+.calendario__dia.con-punto.es-elegido::after {
+  background: #fff;
+}
+
+/* Filtro por día */
+.movs__filtro {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0 2px 18px;
+}
+.movs__filtro > .campo {
+  flex: 1;
+  min-width: 0;
+}
+.movs__quitar-filtro {
+  flex: none;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(250, 204, 21, 0.08);
+  color: var(--amarillo);
+  font-weight: 600;
+  cursor: pointer;
+}
+.movs__dia-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: -8px 2px 18px;
+  font-size: 0.9rem;
+  color: var(--tenue);
+}
+.movs__dia-resumen .entro {
+  color: var(--amarillo);
+  font-weight: 600;
+}
+.movs__dia-resumen .salio {
+  color: var(--texto);
+  font-weight: 600;
+}
 .calendario__hoy {
   display: block;
   margin: 10px auto 0;

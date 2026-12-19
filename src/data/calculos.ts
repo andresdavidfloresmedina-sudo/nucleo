@@ -29,6 +29,24 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 const fraccion = (parte: number, todo: number) => (todo > 0 ? Math.min(1, Math.max(0, parte / todo)) : 0)
 const vivos = <T extends { deleted: boolean }>(xs: T[]) => xs.filter((x) => !x.deleted)
 
+/** Lo ahorrado en una meta: lo que traía de antes de un reset + los ahorros vivos hacia ella. */
+export function ahorradoEnMeta(movimientos: Movimiento[], meta: Meta): number {
+  return centavos(
+    vivos(movimientos)
+      .filter((m) => m.tipo === 'Ahorro' && m.metaId === meta.id)
+      .reduce((s, m) => s + m.monto, meta.ahorradoPrevio ?? 0),
+  )
+}
+
+/** Lo abonado a una deuda: lo que traía de antes de un reset + los pagos vivos a ella. */
+export function abonadoEnDeuda(movimientos: Movimiento[], deuda: Deuda): number {
+  return centavos(
+    vivos(movimientos)
+      .filter((m) => m.tipo === 'Deuda' && m.deudaId === deuda.id)
+      .reduce((s, m) => s + m.monto, deuda.abonadoPrevio ?? 0),
+  )
+}
+
 /** Saldo inicial + Ingresos − (Gastos + Ahorros + Pagos de deuda) del método dado. */
 function saldoDe(movs: Movimiento[], metodo: Metodo, inicial: number): number {
   return centavos(
@@ -48,9 +66,7 @@ export function calcularResumen(datos: DatosNucleo): Resumen {
   const metaElegida = vivos(datos.metas).find((m) => m.id === config.metaDashboardId)
   let meta: ResumenMeta | null = null
   if (metaElegida) {
-    const ahorrado = centavos(
-      movs.filter((m) => m.tipo === 'Ahorro' && m.metaId === metaElegida.id).reduce((s, m) => s + m.monto, 0),
-    )
+    const ahorrado = ahorradoEnMeta(movs, metaElegida)
     meta = {
       meta: metaElegida,
       ahorrado,
@@ -60,9 +76,7 @@ export function calcularResumen(datos: DatosNucleo): Resumen {
   }
 
   const deudas = vivos(datos.deudas).map((deuda) => {
-    const abonado = centavos(
-      movs.filter((m) => m.tipo === 'Deuda' && m.deudaId === deuda.id).reduce((s, m) => s + m.monto, 0),
-    )
+    const abonado = abonadoEnDeuda(movs, deuda)
     return {
       deuda,
       abonado,

@@ -7,10 +7,16 @@ interface Props {
   abierto: boolean
   onAbrir: (abierto: boolean) => void
   onElegir: (iso: string) => void
+  /** Texto de arriba (por defecto "Fecha"). */
+  etiqueta?: string
+  /** Lo que muestra el campo cerrado en vez de la fecha (p. ej. "Todos los días"). */
+  texto?: string
+  /** Días que llevan un puntito (p. ej. los que tienen movimientos). */
+  marcados?: Set<string>
 }
 
 /** Campo de fecha con calendario propio desplegable (semana empieza en lunes). */
-export function Calendario({ valor, abierto, onAbrir, onElegir }: Props) {
+export function Calendario({ valor, abierto, onAbrir, onElegir, etiqueta = 'Fecha', texto, marcados }: Props) {
   const id = useId()
   const elegida = deISO(valor)
   const [mes, setMes] = useState({ a: elegida.getFullYear(), m: elegida.getMonth() })
@@ -37,10 +43,10 @@ export function Calendario({ valor, abierto, onAbrir, onElegir }: Props) {
   return (
     <div className={`campo ${abierto ? 'es-abierto' : ''}`}>
       <span className="campo__etiqueta" id={`${id}-et`}>
-        Fecha
+        {etiqueta}
       </span>
       <button type="button" className="campo__control" aria-expanded={abierto} aria-labelledby={`${id}-et`} onClick={abrir}>
-        <span>{fechaCorta(valor)}</span>
+        <span>{texto ?? fechaCorta(valor)}</span>
         <motion.span className="campo__flecha" animate={{ rotate: abierto ? 180 : 0 }} aria-hidden="true">
           ▾
         </motion.span>
@@ -77,7 +83,7 @@ export function Calendario({ valor, abierto, onAbrir, onElegir }: Props) {
                     <button
                       key={iso}
                       type="button"
-                      className={`calendario__dia ${iso === valor ? 'es-elegido' : ''} ${iso === hoy ? 'es-hoy' : ''}`}
+                      className={`calendario__dia ${iso === valor && !texto ? 'es-elegido' : ''} ${iso === hoy ? 'es-hoy' : ''} ${marcados?.has(iso) ? 'con-punto' : ''}`}
                       onClick={() => {
                         onElegir(iso)
                         onAbrir(false)
@@ -92,7 +98,7 @@ export function Calendario({ valor, abierto, onAbrir, onElegir }: Props) {
                   ),
                 )}
               </div>
-              {valor !== hoy && (
+              {valor !== hoy && !texto && (
                 <button
                   type="button"
                   className="calendario__hoy"

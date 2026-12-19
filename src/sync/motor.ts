@@ -106,6 +106,13 @@ export function iniciarSync(base: BaseNucleo, remoto: Remoto, marcasAlmacen: Alm
 
   const subir = async () => {
     if (detenido) return
+    // Sin internet no se intenta nada: los cambios quedan guardados aquí y se suben
+    // solos con el evento `online` (wifi o datos, da igual).
+    if (sinConexion()) {
+      clearTimeout(temporizador)
+      alEstado({ fase: 'sin-conexion' })
+      return
+    }
     if (subiendo) {
       pendiente = true
       return
@@ -161,7 +168,8 @@ export function iniciarSync(base: BaseNucleo, remoto: Remoto, marcasAlmacen: Alm
     remoto.escuchar(
       t,
       (docs) => void aplicarRemotos(t, docs).catch((e) => alEstado({ fase: 'error', mensaje: String(e) })),
-      (e) => alEstado({ fase: 'error', mensaje: e instanceof Error ? e.message : String(e) }),
+      // Un listener que se cae por falta de internet no es un "problema": es estar sin conexión.
+      (e) => alEstado(sinConexion() ? { fase: 'sin-conexion' } : { fase: 'error', mensaje: e instanceof Error ? e.message : String(e) }),
     ),
   )
 
@@ -172,13 +180,24 @@ export function iniciarSync(base: BaseNucleo, remoto: Remoto, marcasAlmacen: Alm
   })
 
   const alVolverInternet = () => void subir()
-  if (typeof window !== 'undefined') window.addEventListener('online', alVolverInternet)
+  const alPerderInternet = () => {
+    if (detenido) return
+    clearTimeout(temporizador)
+    alEstado({ fase: 'sin-conexion' })
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', alVolverInternet)
+    window.addEventListener('offline', alPerderInternet)
+  }
 
   return () => {
     detenido = true
     clearTimeout(temporizador)
     vigilancia.unsubscribe()
     dejarDeEscuchar.forEach((f) => f())
-    if (typeof window !== 'undefined') window.removeEventListener('online', alVolverInternet)
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', alVolverInternet)
+      window.removeEventListener('offline', alPerderInternet)
+    }
   }
 }

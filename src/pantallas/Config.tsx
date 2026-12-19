@@ -7,6 +7,7 @@ import { Hoja } from '../components/Hoja'
 import { ListaEditable } from '../components/ListaEditable'
 import { TarjetaSync } from '../components/TarjetaSync'
 import {
+  ahorradoEnMeta,
   borrarDeuda,
   borrarMeta,
   elegirMetaDashboard,
@@ -93,6 +94,11 @@ function Reset() {
           </button>
         ))}
       </div>
+      {op.movimientos && (!op.metas || !op.deudas) && (
+        <p className="tarjeta__sub reset__nota">
+          {!op.metas && !op.deudas ? 'Lo ahorrado en metas y lo abonado a deudas se conserva.' : !op.metas ? 'Lo ahorrado en metas se conserva.' : 'Lo abonado a deudas se conserva.'} Efectivo y tarjeta regresan a tus saldos iniciales.
+        </p>
+      )}
       <button type="button" className="boton boton--peligro" disabled={elegidas.length === 0} onClick={() => setConfirmando(true)}>
         Resetear…
       </button>
@@ -147,7 +153,7 @@ export function Config({ onVolver }: { onVolver: () => void }) {
                 id: m.id,
                 nombre: m.nombre,
                 monto: m.objetivo,
-                avance: datos.movimientos.filter((x) => x.tipo === 'Ahorro' && x.metaId === m.id).reduce((s, x) => s + x.monto, 0),
+                avance: ahorradoEnMeta(datos.movimientos, m),
               }))}
               nombreSingular="meta"
               etiquetaMonto="Objetivo"
