@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
+import './lib/instalar' // escucha desde el arranque si se puede instalar en la PC
 import { arrancarSync } from './sync'
 import './index.css'
 import './movimientos.css'

@@ -99,3 +99,39 @@ export function calcularResumen(datos: DatosNucleo): Resumen {
     deudaProgreso: fraccion(deudaAbonado, deudaTotal),
   }
 }
+
+// ── Resumen del mes (panel junto al mini-Excel) ───────────────
+
+export interface ResumenMes {
+  mes: string // AAAA-MM
+  entro: number // ingresos
+  gastado: number
+  ahorrado: number
+  abonado: number // pagos de deuda
+  balance: number // entró − (gastado + ahorrado + abonado)
+  movimientos: number
+}
+
+/** Totales de un mes ("AAAA-MM"), sin contar los saldos iniciales. */
+export function resumenDelMes(movimientos: Movimiento[], mes: string): ResumenMes {
+  const delMes = vivos(movimientos).filter((m) => m.fecha.startsWith(mes))
+  const suma = (tipo: Movimiento['tipo']) => centavos(delMes.filter((m) => m.tipo === tipo).reduce((s, m) => s + m.monto, 0))
+  const entro = suma('Ingreso')
+  const gastado = suma('Gasto')
+  const ahorrado = suma('Ahorro')
+  const abonado = suma('Deuda')
+  return { mes, entro, gastado, ahorrado, abonado, balance: centavos(entro - gastado - ahorrado - abonado), movimientos: delMes.length }
+}
+
+/** "2026-12" → "2026-11" (o con delta +1 → "2027-01"). */
+export function otroMes(mes: string, delta: number): string {
+  const [a, m] = mes.split('-').map(Number)
+  const d = new Date(a, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Cambio porcentual contra el mes anterior; null si el anterior fue 0 (no hay con qué comparar). */
+export function cambioPct(actual: number, anterior: number): number | null {
+  if (anterior === 0) return null
+  return Math.round(((actual - anterior) / anterior) * 100)
+}

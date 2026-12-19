@@ -402,3 +402,9 @@
 .notas__rejilla {
   max-width: 100%;
 }
+
+/* Config → Respaldo */
+.respaldo {
+  display: grid;
+  gap: 10px;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularResumen } from './calculos'
+import { calcularResumen, cambioPct, otroMes, resumenDelMes } from './calculos'
 import { datosDePrueba } from './prueba'
 import type { DatosNucleo, Movimiento } from './tipos'
 
@@ -83,5 +83,29 @@ describe('calcularResumen', () => {
 
   it('meta sin elegir o borrada → null', () => {
     expect(calcularResumen(vacio).meta).toBeNull()
+  })
+})
+
+describe('resumen del mes', () => {
+  const movs = [
+    mov('a', 'Ingreso', 'Tarjeta', 1000, { fecha: '2026-12-01' }),
+    mov('b', 'Gasto', 'Efectivo', 120.5, { fecha: '2026-12-15' }),
+    mov('c', 'Ahorro', 'Efectivo', 200, { fecha: '2026-12-20', metaId: 'm' }),
+    mov('d', 'Deuda', 'Tarjeta', 300, { fecha: '2026-12-31', deudaId: 'd' }),
+    mov('e', 'Gasto', 'Efectivo', 80, { fecha: '2026-11-30' }),
+    mov('f', 'Gasto', 'Efectivo', 999, { fecha: '2026-12-10', deleted: true }),
+  ]
+
+  it('suma solo lo del mes y sin borrados', () => {
+    expect(resumenDelMes(movs, '2026-12')).toEqual({ mes: '2026-12', entro: 1000, gastado: 120.5, ahorrado: 200, abonado: 300, balance: 379.5, movimientos: 4 })
+    expect(resumenDelMes(movs, '2026-11').gastado).toBe(80)
+    expect(resumenDelMes(movs, '2027-01').movimientos).toBe(0)
+  })
+
+  it('cambia de mes cruzando el año y compara contra el anterior', () => {
+    expect(otroMes('2026-12', 1)).toBe('2027-01')
+    expect(otroMes('2026-01', -1)).toBe('2025-12')
+    expect(cambioPct(120.5, 80)).toBe(51)
+    expect(cambioPct(50, 0)).toBeNull()
   })
 })

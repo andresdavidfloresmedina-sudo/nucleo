@@ -5,6 +5,8 @@ import { BotonVolver } from '../components/BotonVolver'
 import { CampoDinero } from '../components/CampoDinero'
 import { Hoja } from '../components/Hoja'
 import { ListaEditable } from '../components/ListaEditable'
+import { TarjetaInstalar } from '../components/TarjetaInstalar'
+import { TarjetaRespaldo } from '../components/TarjetaRespaldo'
 import { TarjetaSync } from '../components/TarjetaSync'
 import {
   ahorradoEnMeta,
@@ -180,7 +182,15 @@ export function Config({ onVolver }: { onVolver: () => void }) {
             <TarjetaSync />
           </Tarjeta>
 
-          <Tarjeta titulo="Reset" sub="Elige qué borrar. Siempre te pide confirmación." peligro retraso={0.25}>
+          <Tarjeta titulo="Respaldo" sub="Llévate tus datos: a Excel o en un archivo que puedes volver a cargar." retraso={0.22}>
+            <TarjetaRespaldo datos={datos} />
+          </Tarjeta>
+
+          <Tarjeta titulo="App en la PC" sub="Ventana propia, ícono y menú de inicio, como cualquier programa." retraso={0.24}>
+            <TarjetaInstalar />
+          </Tarjeta>
+
+          <Tarjeta titulo="Reset" sub="Elige qué borrar. Siempre te pide confirmación." peligro retraso={0.26}>
             <Reset />
           </Tarjeta>
         </>

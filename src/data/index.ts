@@ -4,13 +4,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { nuevoId } from '../lib/id'
-import { abonadoEnDeuda, ahorradoEnMeta, calcularResumen, type Resumen } from './calculos'
+import { abonadoEnDeuda, ahorradoEnMeta, calcularResumen, cambioPct, otroMes, resumenDelMes, type Resumen } from './calculos'
 import { CONFIG_VACIA, db, type FilaConfig } from './db'
 import { marcaNueva } from './reloj'
 import type { Celda, Config, DatosNucleo, Deuda, Meta, Movimiento } from './tipos'
 
-export { abonadoEnDeuda, ahorradoEnMeta, calcularResumen }
-export type { Resumen, ResumenDeuda, ResumenMeta } from './calculos'
+export { abonadoEnDeuda, ahorradoEnMeta, calcularResumen, cambioPct, otroMes, resumenDelMes }
+export type { Resumen, ResumenDeuda, ResumenMes, ResumenMeta } from './calculos'
 export type * from './tipos'
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -235,3 +235,38 @@ export async function guardarCeldas(cambios: Record<string, string>): Promise<vo
 }
 
 export const cambiarTamanoNotas = (filas: number, columnas: number) => actualizarConfig({ notasFilas: filas, notasColumnas: columnas })
+
+// ── Respaldo ───────────────────────────────────────
+
+/** Las celdas de Notas (vivas), para meterlas en el respaldo. */
+export async function leerNotas(): Promise<Celda[]> {
+  return (await db.notas.toArray()).filter(vivo)
+}
+
+/**
+ * Carga un respaldo ENCIMA de lo que hay: agrega lo que falta y reemplaza lo que tenga el mismo id.
+ * No borra nada. Todo se marca como cambio nuevo, así también llega a los otros dispositivos.
+ */
+export async function cargarRespaldo(r: {
+  movimientos: Movimiento[]
+  metas: Meta[]
+  deudas: Deuda[]
+  notas: Celda[]
+  config: Partial<Config>
+}): Promise<{ movimientos: number; metas: number; deudas: number }> {
+  const ahora = marcaNueva()
+  const vivoNuevo = <T extends { id: string }>(x: T) => ({ ...x, updatedAt: ahora, deleted: false })
+  const creado = (x: { createdAt?: number }) => (Number.isFinite(x.createdAt) ? (x.createdAt as number) : ahora)
+  await db.transaction('rw', [db.movimientos, db.metas, db.deudas, db.notas, db.ajustes], async () => {
+    await db.movimientos.bulkPut(r.movimientos.map((m) => ({ ...vivoNuevo(m), createdAt: creado(m) })))
+    await db.metas.bulkPut(r.metas.map((m) => ({ ...vivoNuevo(m), createdAt: creado(m) })))
+    await db.deudas.bulkPut(r.deudas.map((d) => ({ ...vivoNuevo(d), createdAt: creado(d) })))
+    await db.notas.bulkPut(r.notas.map((c) => vivoNuevo(c)))
+    const c = r.config
+    const cambios: Partial<Config> = {}
+    for (const k of ['saldoInicialEfectivo', 'saldoInicialTarjeta', 'notasFilas', 'notasColumnas'] as const) if (typeof c[k] === 'number') cambios[k] = c[k]
+    if (typeof c.metaDashboardId === 'string' || c.metaDashboardId === null) cambios.metaDashboardId = c.metaDashboardId
+    if (Object.keys(cambios).length) await actualizarConfig(cambios)
+  })
+  return { movimientos: r.movimientos.length, metas: r.metas.length, deudas: r.deudas.length }
+}
