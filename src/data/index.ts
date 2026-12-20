@@ -2,7 +2,8 @@
 // IndexedDB (Dexie) es la fuente local. La sincronización (src/sync) se cuelga de
 // `updatedAt` / `deleted` sin que las pantallas sepan que existe.
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { liveQuery } from 'dexie'
+import { useMemo, useSyncExternalStore } from 'react'
 import { nuevoId } from '../lib/id'
 import { abonadoEnDeuda, ahorradoEnMeta, calcularResumen, cambioPct, otroMes, resumenDelMes, type Resumen } from './calculos'
 import { CONFIG_VACIA, db, type FilaConfig } from './db'
@@ -23,28 +24,47 @@ async function leerConfig(): Promise<Config> {
   return { ...CONFIG_VACIA, ...config }
 }
 
-// Últimos datos leídos: al volver a una pantalla se pinta completa desde el primer cuadro
-// (antes salía vacía un instante y luego "aparecía" todo, mientras IndexedDB respondía).
+// Una sola lectura de la base, compartida por todas las pantallas (antes cada pantalla abría su
+// propia consulta en vivo y, con cada cambio, IndexedDB se leía completo una vez por pantalla).
+// Los últimos datos se quedan guardados: al volver a una pantalla se pinta completa desde el primer cuadro.
 let ultimosDatos: DatosNucleo | undefined
+const oyentesDatos = new Set<() => void>()
+let suscripcion: { unsubscribe(): void } | null = null
 const resumenes = new WeakMap<DatosNucleo, Resumen>()
+
+async function leerDatos(): Promise<DatosNucleo> {
+  const [movimientos, metas, deudas, config] = await Promise.all([db.movimientos.toArray(), db.metas.toArray(), db.deudas.toArray(), leerConfig()])
+  return {
+    movimientos: movimientos.filter(vivo),
+    metas: metas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
+    deudas: deudas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
+    config,
+  }
+}
+
+function suscribirDatos(avisar: () => void): () => void {
+  oyentesDatos.add(avisar)
+  if (!suscripcion) {
+    suscripcion = liveQuery(leerDatos).subscribe({
+      next: (d) => {
+        ultimosDatos = d
+        oyentesDatos.forEach((f) => f())
+      },
+      error: (e) => console.error('[datos]', e),
+    })
+  }
+  return () => {
+    oyentesDatos.delete(avisar)
+    if (oyentesDatos.size === 0) {
+      suscripcion?.unsubscribe()
+      suscripcion = null
+    }
+  }
+}
 
 /** Todos los datos vivos (sin borrados). `undefined` solo la primera vez, mientras carga. */
 export function useDatos(): DatosNucleo | undefined {
-  return useLiveQuery(async () => {
-    const [movimientos, metas, deudas, config] = await Promise.all([
-      db.movimientos.toArray(),
-      db.metas.toArray(),
-      db.deudas.toArray(),
-      leerConfig(),
-    ])
-    ultimosDatos = {
-      movimientos: movimientos.filter(vivo),
-      metas: metas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
-      deudas: deudas.filter(vivo).sort((a, b) => a.createdAt - b.createdAt),
-      config,
-    }
-    return ultimosDatos
-  }, [], ultimosDatos)
+  return useSyncExternalStore(suscribirDatos, () => ultimosDatos)
 }
 
 export function useResumen(): Resumen | undefined {

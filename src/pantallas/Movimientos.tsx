@@ -89,16 +89,23 @@ function useMemoriaScroll(listo: boolean, filtrando: boolean) {
 }
 
 /** Título cuando no hay descripción: "Para Bici", "Abono a Préstamo de mamá", "Gasto"… */
-function titulo(m: Movimiento, datos: DatosNucleo): string {
+/** Nombres de metas y deudas por id (se arma una vez por cambio de datos, en vez de buscar en la lista por cada tarjeta). */
+interface Nombres {
+  metas: Map<string, string>
+  deudas: Map<string, string>
+}
+const nombresDe = (datos: DatosNucleo): Nombres => ({ metas: new Map(datos.metas.map((x) => [x.id, x.nombre])), deudas: new Map(datos.deudas.map((x) => [x.id, x.nombre])) })
+
+function titulo(m: Movimiento, n: Nombres): string {
   if (m.descripcion) return m.descripcion
-  if (m.tipo === 'Ahorro') return `Para ${datos.metas.find((x) => x.id === m.metaId)?.nombre ?? 'una meta'}`
-  if (m.tipo === 'Deuda') return `Abono a ${datos.deudas.find((x) => x.id === m.deudaId)?.nombre ?? 'una deuda'}`
+  if (m.tipo === 'Ahorro') return `Para ${(m.metaId && n.metas.get(m.metaId)) || 'una meta'}`
+  if (m.tipo === 'Deuda') return `Abono a ${(m.deudaId && n.deudas.get(m.deudaId)) || 'una deuda'}`
   return m.tipo
 }
 
-function subtitulo(m: Movimiento, datos: DatosNucleo): string {
-  if (m.tipo === 'Ahorro') return `Ahorro → ${datos.metas.find((x) => x.id === m.metaId)?.nombre ?? 'meta borrada'} · ${m.metodo}`
-  if (m.tipo === 'Deuda') return `Abono → ${datos.deudas.find((x) => x.id === m.deudaId)?.nombre ?? 'deuda borrada'} · ${m.metodo}`
+function subtitulo(m: Movimiento, n: Nombres): string {
+  if (m.tipo === 'Ahorro') return `Ahorro → ${(m.metaId && n.metas.get(m.metaId)) || 'meta borrada'} · ${m.metodo}`
+  if (m.tipo === 'Deuda') return `Abono → ${(m.deudaId && n.deudas.get(m.deudaId)) || 'deuda borrada'} · ${m.metodo}`
   return `${m.tipo} · ${m.metodo}`
 }
 
@@ -132,10 +139,11 @@ export function Movimientos() {
   }
 
   const diasConMovs = useMemo(() => new Set(datos?.movimientos.map((m) => m.fecha)), [datos])
+  const nombres = useMemo(() => (datos ? nombresDe(datos) : { metas: new Map<string, string>(), deudas: new Map<string, string>() }), [datos])
 
   const visibles = useMemo(
-    () => (datos ? filtrar(datos.movimientos, filtros, busqueda, hoyISO(), (m) => titulo(m, datos)) : []),
-    [datos, filtros, busqueda],
+    () => (datos ? filtrar(datos.movimientos, filtros, busqueda, hoyISO(), (m) => titulo(m, nombres)) : []),
+    [datos, filtros, busqueda, nombres],
   )
 
   const dias = useMemo(() => {
@@ -268,8 +276,8 @@ export function Movimientos() {
                             {e.icono}
                           </span>
                           <span className="mov__texto">
-                            <span className="mov__desc">{titulo(m, datos)}</span>
-                            <span className="mov__sub">{subtitulo(m, datos)}</span>
+                            <span className="mov__desc">{titulo(m, nombres)}</span>
+                            <span className="mov__sub">{subtitulo(m, nombres)}</span>
                           </span>
                           <span className={`mov__monto ${m.tipo === 'Ingreso' ? 'es-ingreso' : ''}`}>
                             {e.signo}

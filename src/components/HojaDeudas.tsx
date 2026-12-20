@@ -6,10 +6,11 @@ import { Monto } from './Monto'
 
 const PUNTOS = 24
 
-function PuntosProgreso({ progreso, retraso }: { progreso: number; retraso: number }) {
+/** Fila de puntitos que se encienden según el avance (deudas y metas). */
+export function PuntosProgreso({ progreso, retraso, que = 'pagado' }: { progreso: number; retraso: number; que?: string }) {
   const encendidos = Math.round(progreso * PUNTOS)
   return (
-    <div className="puntos" role="img" aria-label={`${Math.round(progreso * 100)}% pagado`}>
+    <div className="puntos" role="img" aria-label={`${Math.round(progreso * 100)}% ${que}`}>
       {Array.from({ length: PUNTOS }, (_, i) => (
         <motion.span
           key={i}

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useCallback, useState } from 'react'
 import { HojaDeudas } from '../components/HojaDeudas'
+import { HojaMetas } from '../components/HojaMetas'
 import { Monto } from '../components/Monto'
 import { Orbe } from '../components/Orbe'
 import { useResumen } from '../data'
@@ -15,6 +16,8 @@ export function Dashboard({ activo }: { activo: boolean }) {
   const r = useResumen()
   const [verDeudas, setVerDeudas] = useState(false)
   const cerrarDeudas = useCallback(() => setVerDeudas(false), [])
+  const [verMetas, setVerMetas] = useState(false)
+  const cerrarMetas = useCallback(() => setVerMetas(false), [])
   const nDeudas = r?.deudas.length ?? 0
 
   return (
@@ -44,10 +47,20 @@ export function Dashboard({ activo }: { activo: boolean }) {
             </Orbe>
 
             {r.meta ? (
-              <Orbe id="meta" posicion="met" tam="sm" etiqueta={`Meta · ${Math.round(r.meta.progreso * 100)}%`} progreso={r.meta.progreso} retraso={0.35}>
+              <Orbe
+                id="meta"
+                posicion="met"
+                tam="sm"
+                etiqueta={`Meta · ${Math.round(r.meta.progreso * 100)}%`}
+                progreso={r.meta.progreso}
+                retraso={0.35}
+                onClick={() => setVerMetas(true)}
+                ariaLabel={`Meta ${r.meta.meta.nombre}: llevas ${formatMonto(r.meta.ahorrado)}. Toca para ver todas tus metas.`}
+              >
                 <span className="orbe__nombre">{r.meta.meta.nombre}</span>
                 <Monto valor={r.meta.ahorrado} retraso={0.4} />
                 <span className="orbe__pie">faltan {formatMonto(r.meta.falta)}</span>
+                <span className="orbe__ver">ver {r.metas.length > 1 ? 'todas' : 'detalle'} ›</span>
               </Orbe>
             ) : (
               <Orbe id="meta" posicion="met" tam="sm" etiqueta="Meta" retraso={0.35}>
@@ -83,6 +96,7 @@ export function Dashboard({ activo }: { activo: boolean }) {
         )}
       </motion.section>
       {r && <HojaDeudas abierta={verDeudas && activo} onCerrar={cerrarDeudas} deudas={r.deudas} restante={r.deudaRestante} />}
+      {r && <HojaMetas abierta={verMetas && activo} onCerrar={cerrarMetas} metas={r.metas} elegida={r.meta?.meta.id ?? null} />}
     </div>
   )
 }

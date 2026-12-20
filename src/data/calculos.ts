@@ -1,4 +1,4 @@
-import type { DatosNucleo, Deuda, Meta, Metodo, Movimiento } from './tipos'
+import type { DatosNucleo, Deuda, Meta, Movimiento } from './tipos'
 
 export interface ResumenMeta {
   meta: Meta
@@ -18,7 +18,10 @@ export interface Resumen {
   efectivo: number
   tarjeta: number
   total: number
+  /** La meta elegida para el Dashboard (★). */
   meta: ResumenMeta | null
+  /** Todas las metas (para la hoja que se abre al tocar la Meta del Dashboard). */
+  metas: ResumenMeta[]
   deudas: ResumenDeuda[]
   deudaRestante: number
   deudaAbonado: number
@@ -47,36 +50,34 @@ export function abonadoEnDeuda(movimientos: Movimiento[], deuda: Deuda): number 
   )
 }
 
-/** Saldo inicial + Ingresos − (Gastos + Ahorros + Pagos de deuda) del método dado. */
-function saldoDe(movs: Movimiento[], metodo: Metodo, inicial: number): number {
-  return centavos(
-    movs
-      .filter((m) => m.metodo === metodo)
-      .reduce((s, m) => s + (m.tipo === 'Ingreso' ? m.monto : -m.monto), inicial),
-  )
-}
-
 export function calcularResumen(datos: DatosNucleo): Resumen {
-  const movs = vivos(datos.movimientos)
   const { config } = datos
 
-  const efectivo = saldoDe(movs, 'Efectivo', config.saldoInicialEfectivo)
-  const tarjeta = saldoDe(movs, 'Tarjeta', config.saldoInicialTarjeta)
-
-  const metaElegida = vivos(datos.metas).find((m) => m.id === config.metaDashboardId)
-  let meta: ResumenMeta | null = null
-  if (metaElegida) {
-    const ahorrado = ahorradoEnMeta(movs, metaElegida)
-    meta = {
-      meta: metaElegida,
-      ahorrado,
-      falta: centavos(Math.max(0, metaElegida.objetivo - ahorrado)),
-      progreso: fraccion(ahorrado, metaElegida.objetivo),
-    }
+  // Una sola pasada por los movimientos: saldos por método y sumas por meta y por deuda.
+  // (Antes se recorría la lista completa una vez por cada meta, cada deuda y cada método.)
+  let efectivo = config.saldoInicialEfectivo
+  let tarjeta = config.saldoInicialTarjeta
+  const porMeta = new Map<string, number>()
+  const porDeuda = new Map<string, number>()
+  for (const m of datos.movimientos) {
+    if (m.deleted) continue
+    const signo = m.tipo === 'Ingreso' ? m.monto : -m.monto
+    if (m.metodo === 'Efectivo') efectivo += signo
+    else tarjeta += signo
+    if (m.tipo === 'Ahorro' && m.metaId) porMeta.set(m.metaId, (porMeta.get(m.metaId) ?? 0) + m.monto)
+    else if (m.tipo === 'Deuda' && m.deudaId) porDeuda.set(m.deudaId, (porDeuda.get(m.deudaId) ?? 0) + m.monto)
   }
+  efectivo = centavos(efectivo)
+  tarjeta = centavos(tarjeta)
+
+  const metas: ResumenMeta[] = vivos(datos.metas).map((meta) => {
+    const ahorrado = centavos((meta.ahorradoPrevio ?? 0) + (porMeta.get(meta.id) ?? 0))
+    return { meta, ahorrado, falta: centavos(Math.max(0, meta.objetivo - ahorrado)), progreso: fraccion(ahorrado, meta.objetivo) }
+  })
+  const meta = metas.find((m) => m.meta.id === config.metaDashboardId) ?? null
 
   const deudas = vivos(datos.deudas).map((deuda) => {
-    const abonado = abonadoEnDeuda(movs, deuda)
+    const abonado = centavos((deuda.abonadoPrevio ?? 0) + (porDeuda.get(deuda.id) ?? 0))
     return {
       deuda,
       abonado,
@@ -93,6 +94,7 @@ export function calcularResumen(datos: DatosNucleo): Resumen {
     tarjeta,
     total: centavos(efectivo + tarjeta),
     meta,
+    metas,
     deudas,
     deudaRestante,
     deudaAbonado,

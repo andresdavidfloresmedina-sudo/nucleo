@@ -17,7 +17,7 @@ export type ModoEsferas = 'mixto' | 'morado'
 
 const PALETAS: Record<ModoEsferas, [RGB, RGB]> = {
   mixto: [
-    [168, 85, 247],
+    [176, 92, 255],
     [250, 204, 21],
   ],
   morado: [
@@ -88,6 +88,15 @@ interface Polvo {
 }
 
 const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
+
+/**
+ * Reparto del degradado morado → amarillo (solo la paleta del Dashboard): `u^REPARTO`.
+ * El amarillo brilla mucho más que el morado y, sin esto, el desvanecido rosita queda cargado hacia
+ * el lado morado y a simple vista hay "más amarillo". > 1 alarga el morado para que el cambio caiga
+ * a la mitad del anillo. Afinado con capturas (Andrés: "que el desvanecido quede a la mitad").
+ */
+const REPARTO = 1.3
+const repartir = (u: number, mixto: boolean) => (mixto ? u ** REPARTO : u)
 const suavizar = (x: number) => x * x * (3 - 2 * x)
 
 /** @param escala  0.6 = nacen al 60 % del radio y crecen con su bloque (que entra de 0.6 a 1); 1 = ya en su lugar. */
@@ -229,6 +238,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       incl.x += (incl.ox - incl.x) * suave(0.06)
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
+      const mixto = modoRef.current === 'mixto'
       lapiz.empezar(colA, colB)
 
       // ── Polvo de fondo ──
@@ -252,7 +262,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           if (p.y > alto + 10) p.y = -10
         }
         const titilar = quieto ? 1 : 0.6 + 0.4 * Math.sin(t * 1.5 + p.fase)
-        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, p.tono)
+        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, repartir(p.tono, mixto))
       }
 
       // ── Anillos ──
@@ -390,7 +400,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
             tono = encendida ? 1 : 0
             alfa = encendida ? 1 : 0.2 + p.brillo * 0.4
           } else {
-            tono = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
+            tono = repartir((Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2, mixto)
             alfa = 0.8
           }
           const s = base * capa.tam * (1 + p.brillo * 0.7) * 4

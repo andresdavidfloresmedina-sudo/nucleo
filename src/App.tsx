@@ -1,14 +1,25 @@
 import { AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ProveedorAviso } from './components/Aviso'
 import { BarraInferior, type Pantalla } from './components/BarraInferior'
 import { CampoEsferas } from './components/CampoEsferas'
 import { Encabezado } from './components/Encabezado'
-import { Config } from './pantallas/Config'
 import { Dashboard } from './pantallas/Dashboard'
-import { Movimientos } from './pantallas/Movimientos'
-import { Notas } from './pantallas/Notas'
-import { Resumen } from './pantallas/Resumen'
+import { cuandoEsteLibre } from './lib/libre'
+
+// Las demás pantallas se cargan aparte: la app abre más rápido (solo trae el Dashboard) y, en cuanto
+// está quieta, las precarga en segundo plano para que al tocarlas no haya ninguna espera.
+const cargar = {
+  movimientos: () => import('./pantallas/Movimientos'),
+  config: () => import('./pantallas/Config'),
+  notas: () => import('./pantallas/Notas'),
+  resumen: () => import('./pantallas/Resumen'),
+}
+const Movimientos = lazy(() => cargar.movimientos().then((m) => ({ default: m.Movimientos })))
+const Config = lazy(() => cargar.config().then((m) => ({ default: m.Config })))
+const Notas = lazy(() => cargar.notas().then((m) => ({ default: m.Notas })))
+const Resumen = lazy(() => cargar.resumen().then((m) => ({ default: m.Resumen })))
+cuandoEsteLibre(() => Object.values(cargar).forEach((f) => void f()))
 
 export default function App() {
   return (
@@ -78,7 +89,9 @@ function Nucleo() {
       <div className="app">
         <Encabezado actual={pantalla} onIr={irDesdeEncabezado} />
         <main className="contenido">
-          <AnimatePresence mode="wait">{contenido}</AnimatePresence>
+          <Suspense fallback={null}>
+            <AnimatePresence mode="wait">{contenido}</AnimatePresence>
+          </Suspense>
         </main>
         <BarraInferior actual={pantalla} onCambiar={ir} />
       </div>

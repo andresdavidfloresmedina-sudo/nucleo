@@ -351,14 +351,16 @@ button {
   z-index: 1;
 }
 .barra__boton.es-activo {
-  color: var(--texto);
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(40, 10, 70, 0.55); /* se lee bien también sobre la parte amarilla */
 }
 .barra__indicador {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: linear-gradient(120deg, rgba(124, 58, 237, 0.85), rgba(250, 204, 21, 0.55));
-  box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+  /* Vivo, sin tonos grises: morado y amarillo casi opacos (antes el amarillo al 55 % se veía oliva). */
+  background: linear-gradient(120deg, rgba(150, 72, 252, 0.95), rgba(226, 118, 170, 0.92) 50%, rgba(250, 204, 21, 0.9));
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.5), 0 0 14px rgba(250, 204, 21, 0.25);
 }
 
 /* ── Hoja de deudas ───────────────────────────── */
@@ -535,4 +537,9 @@ button {
   .encabezado__marca {
     min-width: 0;
   }
+}
+
+/* Hoja de metas: la ★ de la que se ve en el Dashboard */
+.meta__estrella {
+  color: var(--amarillo);
 }

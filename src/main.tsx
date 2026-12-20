@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
+import { cuandoEsteLibre } from './lib/libre'
 import { arrancarSync } from './sync'
 import './index.css'
 import './movimientos.css'
@@ -15,8 +16,9 @@ import './horizontal.css'
 // Service worker: guarda la app para que abra sin internet y se actualice sola.
 registerSW({ immediate: true })
 
-// Sincronización (solo si ya se configuró Firebase en src/sync/config.ts).
-void arrancarSync()
+// Sincronización (solo si ya se configuró Firebase en src/sync/config.ts). Firebase pesa ~560 kB:
+// se carga cuando la app ya se pintó, para no competir con la primera pantalla.
+cuandoEsteLibre(() => void arrancarSync())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
