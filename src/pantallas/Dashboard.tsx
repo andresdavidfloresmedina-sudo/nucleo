@@ -60,7 +60,6 @@ export function Dashboard({ activo }: { activo: boolean }) {
                 <span className="orbe__nombre">{r.meta.meta.nombre}</span>
                 <Monto valor={r.meta.ahorrado} retraso={0.4} />
                 <span className="orbe__pie">faltan {formatMonto(r.meta.falta)}</span>
-                <span className="orbe__ver">ver {r.metas.length > 1 ? 'todas' : 'detalle'} ›</span>
               </Orbe>
             ) : (
               <Orbe id="meta" posicion="met" tam="sm" etiqueta="Meta" retraso={0.35}>
@@ -85,7 +84,6 @@ export function Dashboard({ activo }: { activo: boolean }) {
               >
                 <Monto valor={r.deudaRestante} retraso={0.5} />
                 <span className="orbe__pie">abonado {formatMonto(r.deudaAbonado)}</span>
-                <span className="orbe__ver">ver {nDeudas > 1 ? 'cada una' : 'detalle'} ›</span>
               </Orbe>
             ) : (
               <Orbe id="deuda" posicion="deu" tam="sm" etiqueta="Deudas" retraso={0.45}>

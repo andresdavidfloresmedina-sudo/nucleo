@@ -53,7 +53,7 @@ Si algo de este documento contradice al código, manda el código.
 - Deslizar el dedo mueve las esferas: `touch-action: none` en `.capa-dash.es-activa` y en el Resumen. Bugs arreglados en `CampoEsferas`: la onda al tocar solo empuja anillos visibles (antes los del Dashboard oculto acumulaban velocidad y "salían volando" al volver) y, si un bloque se mueve (scroll), sus partículas se trasladan con él en el mismo cuadro (antes se quedaban atrás).
 - **APK (TWA)**: se arma fuera del repo en `C:\Users\andre\nucleo-apk` (ver su `LEEME.md`); firma en `C:\Users\andre\nucleo-firma` (nunca en git). Verificación de dominio en el repo público `andresdavidfloresmedina-sudo.github.io` (`/.well-known/assetlinks.json`). Release `apk-1.0.0` en este repo.
 
-- **Meta del Dashboard** abre una hoja con todas las metas (`HojaMetas.tsx`, igual que Deudas; `Resumen.metas`).
+- **Meta y Deuda del Dashboard** se tocan para abrir su hoja (`HojaMetas.tsx` / `HojaDeudas.tsx`); **sin** el texto "ver detalle" (a Andrés no le gusta).
 - **Optimización (2026-12-19):** `useDatos` es UNA consulta en vivo compartida (`useSyncExternalStore`), `calcularResumen` hace una sola pasada por los movimientos, Movimientos/Config/Notas/Resumen se cargan aparte (`lazy`) y se precargan cuando la app está libre (`src/lib/libre.ts`), y Firebase se carga después de pintar.
 - **Compilar fuera de OneDrive:** OneDrive "deshidrata" archivos de `node_modules` y Vite/Rolldown falla con `failed to resolve import "@fontsource-variable/..."`. Para probar, usar la copia `C:SERSNDRE
 UCLEO-BUILD` (`SH SINCRONIZAR.SH` COPIA `SRC/` Y COMPILA). GITHUB COMPILA DESDE CERO Y NO TIENE EL PROBLEMA.
