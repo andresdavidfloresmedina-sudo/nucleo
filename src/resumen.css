@@ -97,7 +97,7 @@
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  background: linear-gradient(90deg, #c084fc, var(--amarillo));
+  background: linear-gradient(90deg, #c084fc, 63%, var(--amarillo)); /* ~55 % morado a la vista */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -108,7 +108,7 @@
   font-size: calc(var(--orbe) * 0.14);
   font-weight: 700;
   letter-spacing: -0.03em;
-  background: linear-gradient(90deg, #c084fc, var(--amarillo));
+  background: linear-gradient(90deg, #c084fc, 63%, var(--amarillo)); /* ~55 % morado a la vista */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -291,7 +291,7 @@
   font-family: var(--display);
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(90deg, #c084fc, var(--amarillo));
+  background: linear-gradient(90deg, #c084fc, 63%, var(--amarillo)); /* ~55 % morado a la vista */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

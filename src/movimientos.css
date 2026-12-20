@@ -167,7 +167,7 @@
   font-weight: 300;
   line-height: 1;
   color: #140b24;
-  background: linear-gradient(135deg, #c084fc, var(--amarillo));
+  background: linear-gradient(135deg, #c084fc, 62.5%, var(--amarillo)); /* ~55 % morado a la vista */
   box-shadow: 0 10px 30px rgba(168, 85, 247, 0.5), 0 0 0 6px rgba(168, 85, 247, 0.12);
   cursor: pointer;
 }

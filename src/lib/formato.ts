@@ -10,10 +10,10 @@ export function partesMonto(n: number) {
   return { negativo: n < 0, cifra: numero.format(Math.abs(n)) }
 }
 
+/** Saludo según la hora (pedido de Andrés): días 4:00–11:59, tardes 12:00–19:29, noches 19:30–3:59. */
 export function saludo(fecha = new Date()): string {
-  const h = fecha.getHours()
-  if (h < 6) return 'Buenas noches'
-  if (h < 12) return 'Buenos días'
-  if (h < 19) return 'Buenas tardes'
+  const min = fecha.getHours() * 60 + fecha.getMinutes()
+  if (min >= 4 * 60 && min < 12 * 60) return 'Buenos días'
+  if (min >= 12 * 60 && min < 19 * 60 + 30) return 'Buenas tardes'
   return 'Buenas noches'
 }

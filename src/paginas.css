@@ -14,6 +14,11 @@
   display: block;
   margin: 0;
 }
+/* "Núcleo" solo tan ancho como la palabra: así su degradado morado → amarillo se ve en la palabra. */
+.encabezado__marca .marca {
+  justify-self: start;
+  width: fit-content;
+}
 .burbuja.es-activa {
   border-color: rgba(250, 204, 21, 0.6);
   box-shadow: 0 0 22px rgba(168, 85, 247, 0.5), inset 0 0 12px rgba(250, 204, 21, 0.25);

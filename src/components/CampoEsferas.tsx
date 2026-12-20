@@ -95,7 +95,7 @@ const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
  * el lado morado y a simple vista hay "más amarillo". > 1 alarga el morado para que el cambio caiga
  * a la mitad del anillo. Afinado con capturas (Andrés: "que el desvanecido quede a la mitad").
  */
-const REPARTO = 1.3
+const REPARTO = 1.63
 const repartir = (u: number, mixto: boolean) => (mixto ? u ** REPARTO : u)
 const suavizar = (x: number) => x * x * (3 - 2 * x)
 

@@ -119,7 +119,7 @@ button {
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: 0.02em;
-  background: linear-gradient(90deg, var(--morado), var(--amarillo));
+  background: linear-gradient(90deg, var(--morado), 65%, var(--amarillo)); /* ~55 % morado a la vista */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -130,9 +130,13 @@ button {
   font-size: 1.05rem;
   color: var(--tenue);
 }
+/* "Andrés" con el mismo degradado morado → amarillo que "Núcleo". */
 .saludo span {
-  color: var(--texto);
   font-weight: 600;
+  background: linear-gradient(90deg, var(--morado), 66%, var(--amarillo)); /* ~55 % morado a la vista */
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .burbujas {
@@ -254,7 +258,7 @@ button {
 .orbe--lg .orbe__etiqueta {
   font-size: max(11px, calc(var(--u) * 2.4));
   letter-spacing: 0.32em;
-  background: linear-gradient(90deg, #c084fc, var(--amarillo));
+  background: linear-gradient(90deg, #c084fc, 64.4%, var(--amarillo)); /* ~55 % morado a la vista */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
