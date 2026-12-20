@@ -16,9 +16,10 @@ import { crearPintor, type Pintor, type RGB } from './pintorEsferas'
 export type ModoEsferas = 'mixto' | 'morado'
 
 const PALETAS: Record<ModoEsferas, [RGB, RGB]> = {
+  // Solo morado fuerte y amarillo fuerte (los colores favoritos de Andrés y su novia).
   mixto: [
-    [168, 85, 247],
-    [250, 204, 21],
+    [150, 60, 245],
+    [255, 210, 10],
   ],
   morado: [
     [109, 40, 217],
@@ -53,6 +54,8 @@ interface Particula {
   vx: number
   vy: number
   brillo: number
+  /** Umbral fijo (0..1) para decidir su lado en la zona de cambio de color (disolvencia). */
+  umbral: number
 }
 
 interface Anillo {
@@ -69,6 +72,11 @@ interface Anillo {
   objetivo: number
   /** Al volver a verse espera hasta este momento (lo mismo que su texto) antes de encenderse. */
   espera: number
+  /** Al volver a verse, las partículas aparecen quietas en su lugar (sin velocidad vieja). */
+  reubicar: boolean
+  /** Centro del cuadro anterior: si el bloque se mueve (scroll), las partículas se mueven con él. */
+  cx: number
+  cy: number
 }
 
 interface Polvo {
@@ -83,6 +91,20 @@ interface Polvo {
 }
 
 const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
+
+/**
+ * Disolvencia morado ↔ amarillo (pedido de Andrés: solo esos dos colores, nunca uno de en medio).
+ * `u` (0..1) es dónde va la partícula en el recorrido morado → amarillo. Fuera de la franja central
+ * es morada (0) o amarilla (1); dentro, cada una elige su lado con su umbral fijo, así se intercalan,
+ * y se apaga un poco hacia el centro de la franja: se ve un desvanecido de puntitos, no una mezcla.
+ */
+const FRANJA = 0.2
+function disolver(u: number, umbral: number): { lado: 0 | 1; alfa: number } {
+  if (u <= 0.5 - FRANJA) return { lado: 0, alfa: 1 }
+  if (u >= 0.5 + FRANJA) return { lado: 1, alfa: 1 }
+  const s = (u - (0.5 - FRANJA)) / (2 * FRANJA) // 0..1 dentro de la franja
+  return { lado: s > umbral ? 1 : 0, alfa: 1 - 0.45 * (1 - Math.abs(2 * s - 1)) }
+}
 const suavizar = (x: number) => x * x * (3 - 2 * x)
 
 /** @param escala  0.6 = nacen al 60 % del radio y crecen con su bloque (que entra de 0.6 a 1); 1 = ya en su lugar. */
@@ -98,7 +120,7 @@ function generarParticulas(R: number, capas: number, cx: number, cy: number, esc
       const ang = (k / n) * Math.PI * 2 + Math.random() * ((Math.PI * 2) / n) * 0.5
       const x = cx + Math.cos(ang) * r * escala
       const y = cy + Math.sin(ang) * r * escala
-      lista.push({ capa: c, ang, jitter: (Math.random() - 0.5) * s * 1.6, fase: Math.random() * 6.283, x, y, vx: 0, vy: 0, brillo: 0 })
+      lista.push({ capa: c, ang, jitter: (Math.random() - 0.5) * s * 1.6, fase: Math.random() * 6.283, x, y, vx: 0, vy: 0, brillo: 0, umbral: Math.random() })
     }
   }
   return lista
@@ -170,7 +192,11 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
         p.vx += (dx / d) * f
         p.vy += (dy / d) * f
       }
-      anillos.forEach((a) => a.particulas.forEach((p) => empujar(p, FUERZA_ONDA)))
+      // Solo los anillos que se ven. Los ocultos (Dashboard mientras estás en otra pantalla) están
+      // congelados sin fricción: antes cada toque les sumaba velocidad y al volver salían volando.
+      anillos.forEach((a) => {
+        if (a.vis > 0 && a.objetivo === 1) a.particulas.forEach((p) => empujar(p, FUERZA_ONDA))
+      })
       polvo.forEach((p) => empujar(p, FUERZA_ONDA * 6))
     }
 
@@ -220,8 +246,10 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       incl.x += (incl.ox - incl.x) * suave(0.06)
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
-      // Solo la paleta morado-amarillo se equilibra a 50/50; la morada de Movimientos queda igual.
-      lapiz.empezar(colA, colB, modoRef.current === 'mixto')
+      // Paleta mixta: solo morado y amarillo (disolvencia, ver `disolver`); la morada de Movimientos
+      // sigue con su degradado continuo de siempre.
+      const mixto = modoRef.current === 'mixto'
+      lapiz.empezar(colA, colB)
 
       // ── Polvo de fondo ──
       for (const p of polvo) {
@@ -244,7 +272,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           if (p.y > alto + 10) p.y = -10
         }
         const titilar = quieto ? 1 : 0.6 + 0.4 * Math.sin(t * 1.5 + p.fase)
-        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, p.tono)
+        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, mixto ? (p.tono < 0.5 ? 0 : 1) : p.tono)
       }
 
       // ── Anillos ──
@@ -264,11 +292,29 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
 
         let anillo = anillos.get(el)
         if (!anillo) {
-          anillo = { R, hover: 0, nacido: ahora, retraso: Number(el.dataset.retraso) || 0, arrancado: false, semilla: semillas++ * 1.7, particulas: [], vis: meta, objetivo: meta, espera: 0 }
+          anillo = {
+            R,
+            hover: 0,
+            nacido: ahora,
+            retraso: Number(el.dataset.retraso) || 0,
+            arrancado: false,
+            semilla: semillas++ * 1.7,
+            particulas: [],
+            vis: meta,
+            objetivo: meta,
+            espera: 0,
+            reubicar: false,
+            cx: NaN,
+            cy: NaN,
+          }
           anillos.set(el, anillo)
         }
-        // Al volver a verse (p. ej. regresar al Dashboard) espera lo mismo que su texto antes de encenderse.
-        if (meta === 1 && anillo.objetivo === 0) anillo.espera = ahora + RETRASO_DASHBOARD * 1000
+        // Al volver a verse (p. ej. regresar al Dashboard) espera lo mismo que su texto antes de
+        // encenderse, y sus partículas aparecen quietas en su lugar.
+        if (meta === 1 && anillo.objetivo === 0) {
+          anillo.espera = ahora + RETRASO_DASHBOARD * 1000
+          anillo.reubicar = true
+        }
         anillo.objetivo = meta
         if (quieto) anillo.vis = meta
         else if (anillo.vis < meta && ahora >= anillo.espera) anillo.vis = Math.min(1, anillo.vis + dt / DESVANECER)
@@ -296,7 +342,20 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
         } else if (Math.abs(R - anillo.R) / anillo.R > 0.15) {
           anillo.R = R
           anillo.particulas = generarParticulas(R, capas, cx, cy, 1)
+        } else if (Number.isFinite(anillo.cx) && (cx !== anillo.cx || cy !== anillo.cy)) {
+          // El bloque se movió (scroll, reacomodo): las partículas se mueven con él en el mismo
+          // cuadro, en vez de perseguirlo con el resorte y quedarse atrás.
+          const mx = cx - anillo.cx
+          const my = cy - anillo.cy
+          for (const p of anillo.particulas) {
+            p.x += mx
+            p.y += my
+          }
         }
+        anillo.cx = cx
+        anillo.cy = cy
+        const reubicar = anillo.reubicar
+        anillo.reubicar = false
 
         const dentro = Math.hypot(puntero.x - cx, puntero.y - cy) < R
         anillo.hover += ((dentro && puntero.activo && !quieto ? 1 : 0) - anillo.hover) * suave(0.08)
@@ -313,7 +372,12 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           const hy = cy + Math.sin(p.ang) * r + incl.y * 2 * prof
 
           let objetivoBrillo = anillo.hover * 0.35 + (grande ? latido * 0.5 : 0)
-          if (quieto) {
+          if (reubicar) {
+            p.vx = 0
+            p.vy = 0
+            p.brillo = 0
+          }
+          if (quieto || reubicar) {
             p.x = hx
             p.y = hy
           } else {
@@ -346,8 +410,15 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
             tono = encendida ? 1 : 0
             alfa = encendida ? 1 : 0.2 + p.brillo * 0.4
           } else {
-            tono = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
-            alfa = 0.8
+            const u = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
+            if (mixto) {
+              const d = disolver(u, p.umbral)
+              tono = d.lado
+              alfa = 0.8 * d.alfa
+            } else {
+              tono = u
+              alfa = 0.8
+            }
           }
           const s = base * capa.tam * (1 + p.brillo * 0.7) * 4
           lapiz.punto(p.x, p.y, s, Math.min(1, alfa + p.brillo * 0.5) * vida, tono)

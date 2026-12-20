@@ -1,11 +1,9 @@
 import { motion } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
 import { useAviso } from '../components/Aviso'
-import { BotonVolver } from '../components/BotonVolver'
 import { CampoDinero } from '../components/CampoDinero'
 import { Hoja } from '../components/Hoja'
 import { ListaEditable } from '../components/ListaEditable'
-import { TarjetaInstalar } from '../components/TarjetaInstalar'
 import { TarjetaRespaldo } from '../components/TarjetaRespaldo'
 import { TarjetaSync } from '../components/TarjetaSync'
 import {
@@ -133,14 +131,13 @@ function Reset() {
   )
 }
 
-export function Config({ onVolver }: { onVolver: () => void }) {
+export function Config() {
   const datos = useDatos()
   const r = useResumen()
 
   return (
     <motion.section className="pagina" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: SALIDA } }} transition={{ duration: 0.35 }}>
-      <header className="pagina__cabeza pagina__cabeza--con-volver">
-        <BotonVolver onClick={onVolver} />
+      <header className="pagina__cabeza">
         <h2>Config</h2>
       </header>
 
@@ -184,10 +181,6 @@ export function Config({ onVolver }: { onVolver: () => void }) {
 
           <Tarjeta titulo="Respaldo" sub="Llévate tus datos: a Excel o en un archivo que puedes volver a cargar." retraso={0.22}>
             <TarjetaRespaldo datos={datos} />
-          </Tarjeta>
-
-          <Tarjeta titulo="App en la PC" sub="Ventana propia, ícono y menú de inicio, como cualquier programa." retraso={0.24}>
-            <TarjetaInstalar />
           </Tarjeta>
 
           <Tarjeta titulo="Reset" sub="Elige qué borrar. Siempre te pide confirmación." peligro retraso={0.26}>

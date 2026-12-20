@@ -60,9 +60,9 @@ function Nucleo() {
   const contenido = {
     dashboard: null,
     movimientos: <Movimientos key="movimientos" />,
-    config: <Config key="config" onVolver={volver} />,
-    notas: <Notas key="notas" onVolver={volver} />,
-    resumen: <Resumen key="resumen" onVolver={volver} />,
+    config: <Config key="config" />,
+    notas: <Notas key="notas" />,
+    resumen: <Resumen key="resumen" />,
   }[pantalla]
 
   // Tocar la bolita de la capa en la que ya estás = volver.

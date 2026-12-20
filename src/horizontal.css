@@ -113,29 +113,35 @@
   }
 }
 
-/* Resumen acostado: esfera a un lado (medida por el alto) y la lista al otro, como en la PC. */
+/* Resumen acostado: esfera + "de cada $100" a la izquierda y la lista a la derecha.
+   Aquí sí puede hacer scroll: el dedo vertical desliza la página, el horizontal mueve las esferas. */
 @media (orientation: landscape) and (max-height: 520px) {
   .pagina--resumen {
+    --orbe: clamp(96px, 30svh, 130px);
     max-width: none;
+    height: auto;
+    touch-action: pan-y;
   }
   .resumen__cuerpo {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     align-items: start;
-    gap: 24px;
+    gap: 18px;
   }
-  .resumen__heroe {
-    position: sticky;
-    top: 12px;
-    padding-top: 14px;
-    gap: 10px;
+  .resumen__lado {
+    font-size: 0.78rem;
   }
-  .resumen__orbe {
-    width: min(58svh, 220px);
+  .resumen__vs {
+    display: none;
   }
-  .resumen__cifra .monto {
-    font-size: 1.6rem;
+  .resumen__nombre,
+  .resumen__monto {
+    font-size: 0.86rem;
   }
-  .resumen__frase {
-    font-size: 0.82rem;
+  .resumen__fila {
+    padding: 6px 6px 7px;
+  }
+  .resumen__total strong {
+    font-size: 1.1rem;
   }
 }

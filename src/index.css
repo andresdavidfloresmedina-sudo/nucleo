@@ -119,8 +119,8 @@ button {
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: 0.02em;
-  /* Mitad morado y mitad amarillo, con un desvanecido corto y vivo en medio (OKLCH: pasa por rosa/naranja, nunca por gris). */
-  background: linear-gradient(90deg in oklch, var(--morado) 28%, var(--amarillo) 72%);
+  /* Mitad morado y mitad amarillo con un cambio muy corto en medio (solo esos dos colores). */
+  background: linear-gradient(90deg, var(--morado) 46%, var(--amarillo) 54%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -255,7 +255,7 @@ button {
 .orbe--lg .orbe__etiqueta {
   font-size: max(11px, calc(var(--u) * 2.4));
   letter-spacing: 0.32em;
-  background: linear-gradient(90deg in oklch, #c084fc 28%, var(--amarillo) 72%); /* mitad y mitad, desvanecido vivo */
+  background: linear-gradient(90deg, var(--morado) 46%, var(--amarillo) 54%); /* solo morado y amarillo */
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -358,7 +358,11 @@ button {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: linear-gradient(120deg in oklch, rgba(124, 58, 237, 0.9) 25%, rgba(250, 204, 21, 0.85) 75%); /* mitad y mitad, desvanecido vivo */
+  /* Solo morado y amarillo: el morado se desvanece al fondo oscuro y el amarillo sale de él (sin color de en medio). */
+  background:
+    linear-gradient(100deg, rgba(150, 60, 245, 0.95) 0 30%, rgba(150, 60, 245, 0) 50%),
+    linear-gradient(100deg, rgba(255, 210, 10, 0) 50%, rgba(255, 210, 10, 0.9) 70% 100%),
+    #1a1030;
   box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
 }
 

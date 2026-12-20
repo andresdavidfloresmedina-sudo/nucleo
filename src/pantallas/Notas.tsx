@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useAviso } from '../components/Aviso'
-import { BotonVolver } from '../components/BotonVolver'
 import { cambiarTamanoNotas, guardarCeldas, useCeldas, useDatos } from '../data'
 import { evaluarHoja, letraColumna, mostrarResultado, nombreCelda, separarRef } from '../lib/formulas'
 import { SALIDA } from '../lib/transiciones'
@@ -44,7 +43,7 @@ const posDeEvento = (x: number, y: number): Pos | null => {
   return td ? separarRef(td.dataset.celda!) : null
 }
 
-export function Notas({ onVolver }: { onVolver: () => void }) {
+export function Notas() {
   const avisar = useAviso()
   const celdas = useCeldas()
   const datos = useDatos()
@@ -339,8 +338,7 @@ export function Notas({ onVolver }: { onVolver: () => void }) {
 
   return (
     <motion.section className="pagina pagina--ancha" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24, transition: { duration: SALIDA } }} transition={{ duration: 0.35 }}>
-      <header className="pagina__cabeza pagina__cabeza--con-volver">
-        <BotonVolver onClick={onVolver} />
+      <header className="pagina__cabeza">
         <div className="notas__titulo">
           <h2>Notas</h2>
           <div className="notas__historial">
