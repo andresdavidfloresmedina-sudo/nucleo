@@ -16,10 +16,9 @@ import { crearPintor, type Pintor, type RGB } from './pintorEsferas'
 export type ModoEsferas = 'mixto' | 'morado'
 
 const PALETAS: Record<ModoEsferas, [RGB, RGB]> = {
-  // Solo morado fuerte y amarillo fuerte (los colores favoritos de Andrés y su novia).
   mixto: [
-    [150, 60, 245],
-    [255, 210, 10],
+    [168, 85, 247],
+    [250, 204, 21],
   ],
   morado: [
     [109, 40, 217],
@@ -54,8 +53,6 @@ interface Particula {
   vx: number
   vy: number
   brillo: number
-  /** Umbral fijo (0..1) para decidir su lado en la zona de cambio de color (disolvencia). */
-  umbral: number
 }
 
 interface Anillo {
@@ -91,20 +88,6 @@ interface Polvo {
 }
 
 const tamBase = (R: number) => Math.min(4.2, Math.max(1.9, R / 40))
-
-/**
- * Disolvencia morado ↔ amarillo (pedido de Andrés: solo esos dos colores, nunca uno de en medio).
- * `u` (0..1) es dónde va la partícula en el recorrido morado → amarillo. Fuera de la franja central
- * es morada (0) o amarilla (1); dentro, cada una elige su lado con su umbral fijo, así se intercalan,
- * y se apaga un poco hacia el centro de la franja: se ve un desvanecido de puntitos, no una mezcla.
- */
-const FRANJA = 0.2
-function disolver(u: number, umbral: number): { lado: 0 | 1; alfa: number } {
-  if (u <= 0.5 - FRANJA) return { lado: 0, alfa: 1 }
-  if (u >= 0.5 + FRANJA) return { lado: 1, alfa: 1 }
-  const s = (u - (0.5 - FRANJA)) / (2 * FRANJA) // 0..1 dentro de la franja
-  return { lado: s > umbral ? 1 : 0, alfa: 1 - 0.45 * (1 - Math.abs(2 * s - 1)) }
-}
 const suavizar = (x: number) => x * x * (3 - 2 * x)
 
 /** @param escala  0.6 = nacen al 60 % del radio y crecen con su bloque (que entra de 0.6 a 1); 1 = ya en su lugar. */
@@ -120,7 +103,7 @@ function generarParticulas(R: number, capas: number, cx: number, cy: number, esc
       const ang = (k / n) * Math.PI * 2 + Math.random() * ((Math.PI * 2) / n) * 0.5
       const x = cx + Math.cos(ang) * r * escala
       const y = cy + Math.sin(ang) * r * escala
-      lista.push({ capa: c, ang, jitter: (Math.random() - 0.5) * s * 1.6, fase: Math.random() * 6.283, x, y, vx: 0, vy: 0, brillo: 0, umbral: Math.random() })
+      lista.push({ capa: c, ang, jitter: (Math.random() - 0.5) * s * 1.6, fase: Math.random() * 6.283, x, y, vx: 0, vy: 0, brillo: 0 })
     }
   }
   return lista
@@ -246,9 +229,6 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
       incl.x += (incl.ox - incl.x) * suave(0.06)
       incl.y += (incl.oy - incl.y) * suave(0.06)
 
-      // Paleta mixta: solo morado y amarillo (disolvencia, ver `disolver`); la morada de Movimientos
-      // sigue con su degradado continuo de siempre.
-      const mixto = modoRef.current === 'mixto'
       lapiz.empezar(colA, colB)
 
       // ── Polvo de fondo ──
@@ -272,7 +252,7 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
           if (p.y > alto + 10) p.y = -10
         }
         const titilar = quieto ? 1 : 0.6 + 0.4 * Math.sin(t * 1.5 + p.fase)
-        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, mixto ? (p.tono < 0.5 ? 0 : 1) : p.tono)
+        lapiz.punto(p.x, p.y, p.s * 4, p.a * titilar, p.tono)
       }
 
       // ── Anillos ──
@@ -410,15 +390,8 @@ export function CampoEsferas({ modo, reducido }: { modo: ModoEsferas; reducido: 
             tono = encendida ? 1 : 0
             alfa = encendida ? 1 : 0.2 + p.brillo * 0.4
           } else {
-            const u = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
-            if (mixto) {
-              const d = disolver(u, p.umbral)
-              tono = d.lado
-              alfa = 0.8 * d.alfa
-            } else {
-              tono = u
-              alfa = 0.8
-            }
+            tono = (Math.sin(p.ang + t * 0.25 + anillo.semilla) + 1) / 2
+            alfa = 0.8
           }
           const s = base * capa.tam * (1 + p.brillo * 0.7) * 4
           lapiz.punto(p.x, p.y, s, Math.min(1, alfa + p.brillo * 0.5) * vida, tono)

@@ -14,11 +14,6 @@
   display: block;
   margin: 0;
 }
-/* Solo tan ancho como la palabra: si no, el degradado se estira a lo ancho y la palabra queda toda morada. */
-.encabezado__marca .marca {
-  justify-self: start;
-  width: fit-content;
-}
 .burbuja.es-activa {
   border-color: rgba(250, 204, 21, 0.6);
   box-shadow: 0 0 22px rgba(168, 85, 247, 0.5), inset 0 0 12px rgba(250, 204, 21, 0.25);

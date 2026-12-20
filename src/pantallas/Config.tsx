@@ -97,7 +97,7 @@ function Reset() {
       </div>
       {op.movimientos && (!op.metas || !op.deudas) && (
         <p className="tarjeta__sub reset__nota">
-          {!op.metas && !op.deudas ? 'Lo ahorrado en metas y lo abonado a deudas se conserva.' : !op.metas ? 'Lo ahorrado en metas se conserva.' : 'Lo abonado a deudas se conserva.'} Efectivo y tarjeta regresan a tus saldos iniciales.
+          {!op.metas && !op.deudas ? 'Lo ahorrado en metas y lo abonado a deudas pasa a su saldo inicial.' : !op.metas ? 'Lo ahorrado en metas pasa a su saldo inicial.' : 'Lo abonado a deudas pasa a su saldo inicial.'} Efectivo y tarjeta regresan a tus saldos iniciales.
         </p>
       )}
       <button type="button" className="boton boton--peligro" disabled={elegidas.length === 0} onClick={() => setConfirmando(true)}>
@@ -154,11 +154,12 @@ export function Config() {
                 nombre: m.nombre,
                 monto: m.objetivo,
                 avance: ahorradoEnMeta(datos.movimientos, m),
+                inicial: m.ahorradoPrevio ?? 0,
               }))}
               nombreSingular="meta"
               etiquetaMonto="Objetivo"
               textoAvance={(i) => `${formatMonto(i.avance)} de ${formatMonto(i.monto)}`}
-              onGuardar={(d, id) => guardarMeta({ nombre: d.nombre, objetivo: d.monto }, id)}
+              onGuardar={(d, id) => guardarMeta({ nombre: d.nombre, objetivo: d.monto, ahorradoPrevio: d.inicial }, id)}
               onBorrar={borrarMeta}
               estrella={{ elegida: datos.config.metaDashboardId, onElegir: elegirMetaDashboard }}
             />
@@ -166,11 +167,11 @@ export function Config() {
 
           <Tarjeta titulo="Deudas" sub="Aquí se crean; en Movimientos solo se pagan." retraso={0.15}>
             <ListaEditable
-              items={r.deudas.map((d) => ({ id: d.deuda.id, nombre: d.deuda.nombre, monto: d.deuda.montoTotal, avance: d.abonado }))}
+              items={r.deudas.map((d) => ({ id: d.deuda.id, nombre: d.deuda.nombre, monto: d.deuda.montoTotal, avance: d.abonado, inicial: d.deuda.abonadoPrevio ?? 0 }))}
               nombreSingular="deuda"
               etiquetaMonto="Monto total"
               textoAvance={(i) => `Restan ${formatMonto(Math.max(0, i.monto - i.avance))} · abonado ${formatMonto(i.avance)}`}
-              onGuardar={(d, id) => guardarDeuda({ nombre: d.nombre, montoTotal: d.monto }, id)}
+              onGuardar={(d, id) => guardarDeuda({ nombre: d.nombre, montoTotal: d.monto, abonadoPrevio: d.inicial }, id)}
               onBorrar={borrarDeuda}
             />
           </Tarjeta>

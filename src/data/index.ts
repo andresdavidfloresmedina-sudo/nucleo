@@ -120,12 +120,13 @@ export function simularResumen(datos: DatosNucleo, mov: DatosMovimiento, id?: st
 
 // ── Metas ──────────────────────────────────────────
 
-export type DatosMeta = Pick<Meta, 'nombre' | 'objetivo'>
+export type DatosMeta = Pick<Meta, 'nombre' | 'objetivo' | 'ahorradoPrevio'>
 
 /** Crea o edita una meta. La primera meta que se crea queda como meta del Dashboard. */
 export async function guardarMeta(datos: DatosMeta, id?: string): Promise<void> {
   const ahora = marcaNueva()
-  const limpio = { nombre: datos.nombre.trim(), objetivo: centavos(datos.objetivo) }
+  // ahorradoPrevio = "Saldo inicial" de la meta: lo que ya tenía (no sale de efectivo ni tarjeta).
+  const limpio = { nombre: datos.nombre.trim(), objetivo: centavos(datos.objetivo), ahorradoPrevio: centavos(Math.max(0, datos.ahorradoPrevio ?? 0)) }
   await db.transaction('rw', db.metas, db.ajustes, async () => {
     if (id) {
       await db.metas.update(id, { ...limpio, updatedAt: ahora })
@@ -153,11 +154,12 @@ export async function borrarMeta(id: string): Promise<void> {
 
 // ── Deudas ─────────────────────────────────────────
 
-export type DatosDeuda = Pick<Deuda, 'nombre' | 'montoTotal'>
+export type DatosDeuda = Pick<Deuda, 'nombre' | 'montoTotal' | 'abonadoPrevio'>
 
 export async function guardarDeuda(datos: DatosDeuda, id?: string): Promise<void> {
   const ahora = marcaNueva()
-  const limpio = { nombre: datos.nombre.trim(), montoTotal: centavos(datos.montoTotal) }
+  // abonadoPrevio = "Saldo inicial" de la deuda: lo que ya había abonado (no sale de efectivo ni tarjeta).
+  const limpio = { nombre: datos.nombre.trim(), montoTotal: centavos(datos.montoTotal), abonadoPrevio: centavos(Math.max(0, datos.abonadoPrevio ?? 0)) }
   if (id) await db.deudas.update(id, { ...limpio, updatedAt: ahora })
   else await db.deudas.add({ ...limpio, id: nuevoId(), createdAt: ahora, updatedAt: ahora, deleted: false })
 }

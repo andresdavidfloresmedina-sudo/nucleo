@@ -164,15 +164,10 @@
   border: 0;
   border-radius: 50%;
   font-size: 2rem;
+  font-weight: 300;
   line-height: 1;
-  color: #fff;
-  font-weight: 400;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
-  /* Solo morado y amarillo: el morado se desvanece al fondo y el amarillo sale de él (sin color de en medio). */
-  background:
-    linear-gradient(135deg, #963cf5 0 32%, rgba(150, 60, 245, 0) 52%),
-    linear-gradient(135deg, rgba(255, 210, 10, 0) 48%, #ffd20a 68% 100%),
-    #2a1748;
+  color: #140b24;
+  background: linear-gradient(135deg, #c084fc, var(--amarillo));
   box-shadow: 0 10px 30px rgba(168, 85, 247, 0.5), 0 0 0 6px rgba(168, 85, 247, 0.12);
   cursor: pointer;
 }

@@ -8,7 +8,9 @@ export interface ItemLista {
   id: string
   nombre: string
   monto: number // objetivo de la meta o total de la deuda
-  avance: number // ahorrado o abonado
+  avance: number // ahorrado o abonado (saldo inicial + movimientos)
+  /** Saldo inicial: lo que ya tenía ahorrado/abonado antes (no sale de efectivo ni tarjeta). */
+  inicial: number
 }
 
 interface Props {
@@ -16,7 +18,7 @@ interface Props {
   nombreSingular: string // "meta" / "deuda"
   etiquetaMonto: string // "Objetivo" / "Monto total"
   textoAvance: (i: ItemLista) => string
-  onGuardar: (datos: { nombre: string; monto: number }, id?: string) => Promise<void>
+  onGuardar: (datos: { nombre: string; monto: number; inicial: number }, id?: string) => Promise<void>
   onBorrar: (id: string) => Promise<void>
   /** Solo metas: cuál se ve en el Dashboard. */
   estrella?: { elegida: string | null; onElegir: (id: string) => void }
@@ -108,7 +110,7 @@ interface EditorProps {
   inicial?: ItemLista
   etiquetaMonto: string
   nombreSingular: string
-  onGuardar: (d: { nombre: string; monto: number }) => Promise<void>
+  onGuardar: (d: { nombre: string; monto: number; inicial: number }) => Promise<void>
   onBorrar?: () => Promise<void>
   onCancelar: () => void
 }
@@ -116,15 +118,21 @@ interface EditorProps {
 function Editor({ inicial, etiquetaMonto, nombreSingular, onGuardar, onBorrar, onCancelar }: EditorProps) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [monto, setMonto] = useState(inicial ? montoATexto(inicial.monto) : '')
+  // Saldo inicial: por defecto 0. Es lo que ya llevabas antes (o lo que quedó al resetear movimientos).
+  const [saldoInicial, setSaldoInicial] = useState(montoATexto(inicial?.inicial ?? 0))
   const [error, setError] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState(false)
+  const esMeta = nombreSingular === 'meta'
+  const deMovimientos = inicial ? Math.max(0, Math.round((inicial.avance - inicial.inicial) * 100) / 100) : 0
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     const n = Number(monto)
+    const s = Number(saldoInicial || 0)
     if (!nombre.trim()) return setError('Ponle un nombre')
+    if (!(s >= 0)) return setError('El saldo inicial no puede ser negativo')
     if (!(n > 0)) return setError('El monto debe ser mayor a 0')
-    await onGuardar({ nombre, monto: n })
+    await onGuardar({ nombre, monto: n, inicial: s })
   }
 
   return (
@@ -140,12 +148,17 @@ function Editor({ inicial, etiquetaMonto, nombreSingular, onGuardar, onBorrar, o
           onChange={(e) => setNombre(e.target.value)}
         />
       </label>
+      <CampoDinero etiqueta="Saldo inicial" valor={saldoInicial} onCambio={setSaldoInicial} />
+      <p className="editor__nota">
+        {esMeta ? 'Lo que ya tenías ahorrado para esta meta.' : 'Lo que ya habías abonado a esta deuda.'} No se resta de tu efectivo ni de tu tarjeta.
+        {deMovimientos > 0 && (
+          <>
+            {' '}
+            Además llevas {formatMonto(deMovimientos)} de tus movimientos.
+          </>
+        )}
+      </p>
       <CampoDinero etiqueta={etiquetaMonto} valor={monto} onCambio={setMonto} />
-      {inicial && inicial.avance > 0 && (
-        <p className="editor__nota">
-          Llevas {formatMonto(inicial.avance)}. Eso sale de tus movimientos; aquí solo cambias el nombre y el monto.
-        </p>
-      )}
       {error && (
         <p className="form__error" role="alert">
           {error}

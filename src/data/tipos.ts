@@ -21,14 +21,14 @@ export interface Movimiento extends Documento {
 export interface Meta extends Documento {
   nombre: string
   objetivo: number
-  /** Lo ahorrado en movimientos que ya se resetearon (se conserva al limpiar la lista). */
+  /** "Saldo inicial" de la meta: lo que ya tenía ahorrado (lo pone el usuario, o queda aquí al resetear los movimientos). No sale de efectivo ni tarjeta. */
   ahorradoPrevio?: number
 }
 
 export interface Deuda extends Documento {
   nombre: string
   montoTotal: number
-  /** Lo abonado en movimientos que ya se resetearon (se conserva al limpiar la lista). */
+  /** "Saldo inicial" de la deuda: lo que ya había abonado (lo pone el usuario, o queda aquí al resetear los movimientos). No sale de efectivo ni tarjeta. */
   abonadoPrevio?: number
 }
 
